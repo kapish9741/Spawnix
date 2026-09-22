@@ -1,0 +1,30 @@
+# SpawniX MediaMTX Configuration for OBS RTMP Ingest
+# https://github.com/bluenviron/mediamtx
+
+# Log level (debug, info, warn, error)
+logLevel: info
+logDestinations: [stdout]
+
+# RTMP Ingest Configuration (OBS connects here)
+rtmp: yes
+rtmpAddress: :1935
+
+# Playback protocols (for preview and validation)
+hls: yes
+hlsAddress: :8888
+webrtc: yes
+webrtcAddress: :8889
+rtsp: no
+
+# External HTTP Authentication (MediaMTX v1.x+)
+# MediaMTX will POST stream metadata to SpawniX backend for verification.
+authMethod: http
+authHTTPAddress: http://localhost:5002/api/v1/stream/auth
+
+# Stream routing paths
+paths:
+  # Route any stream published to live/<stream_key>
+  ~^live/.*$:
+
+  # Fallback for other paths
+  all_others:

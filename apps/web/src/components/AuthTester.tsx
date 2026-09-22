@@ -1,0 +1,448 @@
+"use client";
+
+import React, { useState } from "react";
+import { api } from "../lib/api";
+
+interface AuthTesterProps {
+  user: any | null;
+  token: string | null;
+  onLoginSuccess: (user: any, token: string, refreshToken?: string) => void;
+  onLogout: () => void;
+}
+
+export function AuthTester({
+  user,
+  token,
+  onLoginSuccess,
+  onLogout,
+}: AuthTesterProps) {
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Register state
+  const [regEmail, setRegEmail] = useState("");
+  const [regUsername, setRegUsername] = useState("");
+  const [regPassword, setRegPassword] = useState("Password123!");
+  const [regDisplayName, setRegDisplayName] = useState("");
+
+  // Login state
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("Password123!");
+
+  // Profile Edit state
+  const [editDisplayName, setEditDisplayName] = useState(user?.displayName || "");
+  const [editBio, setEditBio] = useState(user?.bio || "");
+  const [editAvatarUrl, setEditAvatarUrl] = useState(user?.avatarUrl || "");
+  const [profileSaving, setProfileSaving] = useState(false);
+
+  const fillRandomTestUser = () => {
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const uname = `creator_${randomSuffix}`;
+    setRegUsername(uname);
+    setRegEmail(`${uname}@spawnix.dev`);
+    setRegDisplayName(`Creator #${randomSuffix}`);
+    setRegPassword("Password123!");
+    setAuthMode("register");
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const res = await api.auth.register({
+      email: regEmail,
+      username: regUsername,
+      password: regPassword,
+      displayName: regDisplayName || undefined,
+    });
+
+    setLoading(false);
+    if (!res.success) {
+      setErrorMsg(res.error || "Registration failed");
+    } else if (res.data) {
+      setSuccessMsg("Registration successful! Session started.");
+      onLoginSuccess(res.data.user, res.data.accessToken, res.data.refreshToken);
+    }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const res = await api.auth.login({
+      login: loginIdentifier,
+      password: loginPassword,
+    });
+
+    setLoading(false);
+    if (!res.success) {
+      setErrorMsg(res.error || "Login failed");
+    } else if (res.data) {
+      setSuccessMsg("Logged in successfully!");
+      onLoginSuccess(res.data.user, res.data.accessToken, res.data.refreshToken);
+    }
+  };
+
+  const handleRefreshToken = async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    const res = await api.auth.refresh();
+    setLoading(false);
+    if (!res.success) {
+      setErrorMsg(res.error || "Failed to refresh token");
+    } else if (res.data) {
+      setSuccessMsg("Access token refreshed successfully!");
+      if (user) {
+        onLoginSuccess(user, res.data.accessToken, res.data.refreshToken);
+      }
+    }
+  };
+
+  const handleFetchMe = async () => {
+    if (!token) return;
+    setLoading(true);
+    setErrorMsg(null);
+    const res = await api.auth.me(token);
+    setLoading(false);
+    if (!res.success) {
+      setErrorMsg(res.error || "Failed to fetch /api/v1/auth/me");
+    } else if (res.data) {
+      setSuccessMsg("User identity verified from backend!");
+      onLoginSuccess(res.data, token);
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setProfileSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const res = await api.users.updateProfile(token, {
+      displayName: editDisplayName || undefined,
+      bio: editBio || undefined,
+      avatarUrl: editAvatarUrl || undefined,
+    });
+
+    setProfileSaving(false);
+    if (!res.success) {
+      setErrorMsg(res.error || "Failed to update profile");
+    } else if (res.data) {
+      setSuccessMsg("Profile updated successfully!");
+      onLoginSuccess(res.data, token);
+    }
+  };
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "1.5rem" }}>
+      {/* Auth Card (Register / Login) */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <button
+              onClick={() => setAuthMode("login")}
+              className={`btn btn-sm ${authMode === "login" ? "btn-primary" : "btn-secondary"}`}
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => setAuthMode("register")}
+              className={`btn btn-sm ${authMode === "register" ? "btn-primary" : "btn-secondary"}`}
+            >
+              Register
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={fillRandomTestUser}
+            className="btn btn-secondary btn-sm"
+            title="Generate a random streamer username/email"
+          >
+            ⚡ Quick Test User
+          </button>
+        </div>
+
+        {errorMsg && (
+          <div
+            style={{
+              padding: "0.75rem 1rem",
+              background: "rgba(239, 68, 68, 0.12)",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              borderRadius: "var(--radius-md)",
+              color: "#f87171",
+              fontSize: "0.85rem",
+              marginBottom: "1rem",
+            }}
+          >
+            {errorMsg}
+          </div>
+        )}
+
+        {successMsg && (
+          <div
+            style={{
+              padding: "0.75rem 1rem",
+              background: "rgba(34, 197, 94, 0.12)",
+              border: "1px solid rgba(34, 197, 94, 0.3)",
+              borderRadius: "var(--radius-md)",
+              color: "#4ade80",
+              fontSize: "0.85rem",
+              marginBottom: "1rem",
+            }}
+          >
+            {successMsg}
+          </div>
+        )}
+
+        {authMode === "login" ? (
+          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                Username or Email
+              </label>
+              <input
+                className="input-field"
+                type="text"
+                placeholder="e.g. streamer_1 or creator@spawnix.dev"
+                value={loginIdentifier}
+                onChange={(e) => setLoginIdentifier(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                Password
+              </label>
+              <input
+                className="input-field"
+                type="password"
+                placeholder="Min 8 characters"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" disabled={loading} className="btn btn-primary" style={{ marginTop: "0.5rem" }}>
+              {loading ? "Authenticating..." : "Log In to SpawniX"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                Email Address
+              </label>
+              <input
+                className="input-field"
+                type="email"
+                placeholder="creator@spawnix.dev"
+                value={regEmail}
+                onChange={(e) => setRegEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                Username (letters, numbers, underscores)
+              </label>
+              <input
+                className="input-field"
+                type="text"
+                placeholder="e.g. spawni_pro"
+                value={regUsername}
+                onChange={(e) => setRegUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                Display Name (Optional)
+              </label>
+              <input
+                className="input-field"
+                type="text"
+                placeholder="e.g. Neon Ninja"
+                value={regDisplayName}
+                onChange={(e) => setRegDisplayName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                Password (min 8 chars)
+              </label>
+              <input
+                className="input-field"
+                type="password"
+                placeholder="At least 8 characters"
+                value={regPassword}
+                onChange={(e) => setRegPassword(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" disabled={loading} className="btn btn-primary" style={{ marginTop: "0.5rem" }}>
+              {loading ? "Creating Account..." : "Create SpawniX Account"}
+            </button>
+          </form>
+        )}
+      </div>
+
+      {/* Active Session & Profile Inspector */}
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
+          <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#ffffff" }}>
+            Active Session & Tokens
+          </h3>
+          {user && (
+            <button onClick={onLogout} className="btn btn-danger btn-sm">
+              Log Out
+            </button>
+          )}
+        </div>
+
+        {user ? (
+          <div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "1rem",
+                background: "var(--bg-subtle)",
+                padding: "1rem",
+                borderRadius: "var(--radius-md)",
+                marginBottom: "1.25rem",
+              }}
+            >
+              <div
+                style={{
+                  width: "48px",
+                  height: "48px",
+                  borderRadius: "50%",
+                  background: "linear-gradient(135deg, #e07a5f 0%, #3b82f6 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "1.25rem",
+                  fontWeight: 800,
+                  color: "#fff",
+                }}
+              >
+                {user.username?.charAt(0).toUpperCase()}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <h4 style={{ fontSize: "1rem", fontWeight: 700 }}>{user.displayName || user.username}</h4>
+                  <span className="badge badge-peach">{user.role || "USER"}</span>
+                </div>
+                <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>@{user.username} • {user.email}</p>
+                {user.bio && (
+                  <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>
+                    &ldquo;{user.bio}&rdquo;
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Session Actions */}
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
+              <button onClick={handleFetchMe} disabled={loading} className="btn btn-secondary btn-sm">
+                🔍 Verify /me
+              </button>
+              <button onClick={handleRefreshToken} disabled={loading} className="btn btn-secondary btn-sm">
+                🔄 Refresh Token
+              </button>
+            </div>
+
+            {/* Token details */}
+            <div style={{ marginBottom: "1.25rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
+                <label style={{ fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700 }}>
+                  JWT Bearer Token
+                </label>
+                <button
+                  onClick={() => {
+                    if (token) navigator.clipboard.writeText(token);
+                  }}
+                  className="btn btn-sm"
+                  style={{ padding: "0.1rem 0.4rem", fontSize: "0.7rem", color: "var(--accent-peach)" }}
+                >
+                  Copy Token
+                </button>
+              </div>
+              <textarea
+                readOnly
+                rows={3}
+                value={token || ""}
+                className="input-field"
+                style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)", resize: "none" }}
+              />
+            </div>
+
+            {/* Profile Updater */}
+            <details style={{ marginTop: "1rem", borderTop: "1px solid var(--border-subtle)", paddingTop: "1rem" }}>
+              <summary style={{ cursor: "pointer", fontSize: "0.875rem", fontWeight: 600, color: "var(--accent-peach)" }}>
+                Edit Profile Details (PATCH /api/v1/users/me)
+              </summary>
+              <form onSubmit={handleUpdateProfile} style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "0.75rem" }}>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Display Name</label>
+                  <input
+                    className="input-field"
+                    value={editDisplayName}
+                    onChange={(e) => setEditDisplayName(e.target.value)}
+                    placeholder="New display name"
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Bio</label>
+                  <textarea
+                    rows={2}
+                    className="input-field"
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                    placeholder="Tell viewers about yourself"
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Avatar URL</label>
+                  <input
+                    className="input-field"
+                    value={editAvatarUrl}
+                    onChange={(e) => setEditAvatarUrl(e.target.value)}
+                    placeholder="https://example.com/avatar.png"
+                  />
+                </div>
+                <button type="submit" disabled={profileSaving} className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }}>
+                  {profileSaving ? "Saving..." : "Save Profile"}
+                </button>
+              </form>
+            </details>
+          </div>
+        ) : (
+          <div
+            style={{
+              padding: "2rem",
+              textAlign: "center",
+              background: "var(--bg-subtle)",
+              borderRadius: "var(--radius-md)",
+              color: "var(--text-muted)",
+              fontSize: "0.9rem",
+            }}
+          >
+            <p>No active user session.</p>
+            <p style={{ fontSize: "0.8rem", marginTop: "0.5rem" }}>
+              Please sign in or use the <strong>Quick Test User</strong> button to register a test creator.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

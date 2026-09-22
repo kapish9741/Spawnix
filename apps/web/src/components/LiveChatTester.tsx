@@ -1,0 +1,380 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { useSpawniXWebSocket } from "../lib/useWebSocket";
+import { StreamKeyManager, StreamConfigData } from "./StreamKeyManager";
+import { LiveVideoPlayer } from "./LiveVideoPlayer";
+import { api } from "../lib/api";
+
+interface LiveChatTesterProps {
+  token: string | null;
+  user: any | null;
+  roomId?: string;
+  setRoomId?: (room: string) => void;
+  ws?: ReturnType<typeof useSpawniXWebSocket>;
+}
+
+export function LiveChatTester({
+  token,
+  user,
+  roomId: propRoomId,
+  setRoomId: propSetRoomId,
+  ws: propWs,
+}: LiveChatTesterProps) {
+  const [internalRoomId, setInternalRoomId] = useState("room:main");
+  const roomId = propRoomId ?? internalRoomId;
+  const setRoomId = propSetRoomId ?? setInternalRoomId;
+
+  const [inputText, setInputText] = useState("");
+  const [customRoom, setCustomRoom] = useState("");
+  const [streamConfig, setStreamConfig] = useState<StreamConfigData | null>(null);
+  const [showKeyManager, setShowKeyManager] = useState(false);
+  const [publicStatus, setPublicStatus] = useState<any>(null);
+
+  // Poll public stream status
+  const fetchStatus = useCallback(async () => {
+    const res = await api.stream.getPublicStatus();
+    if (res.success && res.data) {
+      setPublicStatus(res.data);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 3500);
+    return () => clearInterval(interval);
+  }, [fetchStatus]);
+
+  const fallbackWs = useSpawniXWebSocket(token, roomId);
+  const {
+    status,
+    messages,
+    viewerCount: wsViewerCount,
+    lastError,
+    latencyMs,
+    connect,
+    disconnect,
+    sendChatMessage,
+    ping,
+    timeoutUser,
+    deleteChatMessage,
+    clearMessages,
+  } = propWs ?? fallbackWs;
+
+  const effectiveViewers = wsViewerCount || publicStatus?.viewerCount || 0;
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputText.trim()) return;
+    const sent = sendChatMessage(inputText.trim());
+    if (sent) {
+      setInputText("");
+    }
+  };
+
+  const handleRoomChange = (newRoom: string) => {
+    setRoomId(newRoom);
+  };
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: "1.5rem" }}>
+      {/* Stream Video & Room Control Section */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+        {/* Real Live Video Player — Gated by isLive */}
+        <LiveVideoPlayer
+          streamId={publicStatus?.streamId ?? null}
+          streamKey={streamConfig?.streamKey ?? null}
+          hlsUrl={publicStatus?.hlsUrl ?? null}
+          embedUrl={streamConfig?.embedUrl}
+          isPublicLive={publicStatus ? publicStatus.isLive : false}
+          streamTitle={
+            publicStatus?.streamTitle ||
+            (user ? `${user.displayName || user.username}'s Live Broadcast` : "Live Broadcast")
+          }
+          creatorName={
+            publicStatus?.creator?.displayName ||
+            publicStatus?.creator?.username ||
+            (user ? user.displayName || user.username : "Creator")
+          }
+          category={publicStatus?.streamCategory}
+          thumbnailUrl={publicStatus?.thumbnailUrl}
+          viewerCount={effectiveViewers}
+          totalViews={publicStatus?.totalViews || 0}
+          token={token}
+        />
+
+        {/* Broadcast Meta Header */}
+        <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
+            <div
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: "50%",
+                background: "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 800,
+                fontSize: "1.1rem",
+                color: "#fff",
+                boxShadow: publicStatus?.isLive ? "0 0 16px rgba(229, 9, 20, 0.5)" : "none",
+              }}
+            >
+              {(publicStatus?.creator?.displayName?.[0] || publicStatus?.creator?.username?.[0] || "S").toUpperCase()}
+            </div>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <h2 style={{ fontSize: "1.05rem", fontWeight: 800, color: "var(--text-primary)" }}>
+                  {publicStatus?.streamTitle || "SpawniX Broadcast"}
+                </h2>
+                {publicStatus?.isLive ? (
+                  <>
+                    <span className="badge badge-live">● LIVE</span>
+                    <span className="badge" style={{ background: "rgba(229, 9, 20, 0.15)", border: "1px solid rgba(229, 9, 20, 0.4)", color: "#fca5a5", fontSize: "0.72rem" }}>
+                      👥 {effectiveViewers} viewers
+                    </span>
+                    {typeof publicStatus?.totalViews === "number" && publicStatus.totalViews > 0 && (
+                      <span className="badge" style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)", fontSize: "0.72rem" }}>
+                        👁️ {publicStatus.totalViews.toLocaleString()} views
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="badge" style={{ background: "rgba(100,116,139,0.2)", color: "var(--text-muted)" }}>
+                    ⚪ OFFLINE
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginTop: "0.15rem" }}>
+                @{publicStatus?.creator?.username || "creator"}
+                {publicStatus?.streamCategory && (
+                  <span style={{ marginLeft: "0.5rem", color: "var(--accent-red-bright)", fontWeight: 600 }}>
+                    • {publicStatus.streamCategory}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setShowKeyManager(!showKeyManager)}
+            className="btn btn-secondary btn-sm"
+            style={{ fontSize: "0.75rem" }}
+          >
+            {showKeyManager ? "▲ Hide Encoder Settings" : "⚙️ Encoder Settings"}
+          </button>
+        </div>
+
+        {/* Collapsible OBS RTMP Broadcast Ingest & Stream Key */}
+        {showKeyManager && (
+          <StreamKeyManager token={token} user={user} onConfigChange={setStreamConfig} />
+        )}
+      </div>
+
+      {/* Real-time WebSocket Chat Feed Sidebar */}
+      <div
+        className="card"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          height: "650px",
+          padding: "1rem",
+        }}
+      >
+        {/* Chat Header & WS Status */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingBottom: "0.75rem",
+            borderBottom: "1px solid var(--border-subtle)",
+            marginBottom: "0.75rem",
+          }}
+        >
+          <div>
+            <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>Stream Chat</h3>
+            <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Room: {roomId}</span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            {status === "CONNECTED" ? (
+              <button onClick={disconnect} className="btn btn-danger btn-sm" style={{ padding: "0.2rem 0.5rem" }}>
+                Disconnect
+              </button>
+            ) : (
+              <button
+                onClick={connect}
+                disabled={!token}
+                className="btn btn-primary btn-sm"
+                style={{ padding: "0.2rem 0.5rem" }}
+              >
+                Connect WS
+              </button>
+            )}
+
+            <button
+              onClick={ping}
+              disabled={status !== "CONNECTED"}
+              className="btn btn-secondary btn-sm"
+              title="Send presence.ping to measure latency"
+              style={{ padding: "0.2rem 0.5rem" }}
+            >
+              Ping {latencyMs !== null ? `${latencyMs}ms` : ""}
+            </button>
+          </div>
+        </div>
+
+        {/* Warning if no token */}
+        {!token && (
+          <div
+            style={{
+              padding: "0.5rem 0.75rem",
+              background: "rgba(245, 158, 11, 0.1)",
+              border: "1px solid rgba(245, 158, 11, 0.3)",
+              borderRadius: "var(--radius-sm)",
+              fontSize: "0.75rem",
+              color: "#fbbf24",
+              marginBottom: "0.5rem",
+            }}
+          >
+            Sign in first on the Auth tab to connect to WebSocket chat.
+          </div>
+        )}
+
+        {lastError && (
+          <div
+            style={{
+              padding: "0.5rem 0.75rem",
+              background: "rgba(239, 68, 68, 0.1)",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              borderRadius: "var(--radius-sm)",
+              fontSize: "0.75rem",
+              color: "#f87171",
+              marginBottom: "0.5rem",
+            }}
+          >
+            {lastError}
+          </div>
+        )}
+
+        {/* Messages List */}
+        <div
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.6rem",
+            paddingRight: "0.25rem",
+          }}
+        >
+          {messages.length === 0 ? (
+            <div
+              style={{
+                margin: "auto",
+                textAlign: "center",
+                color: "var(--text-muted)",
+                fontSize: "0.85rem",
+              }}
+            >
+              <p>No messages yet.</p>
+              <p style={{ fontSize: "0.75rem", marginTop: "0.25rem" }}>
+                {status === "CONNECTED" ? "Say hello in the chat!" : "Connect to start receiving chat messages."}
+              </p>
+            </div>
+          ) : (
+            messages.map((m) => {
+              if (m.isSystem) {
+                return (
+                  <div
+                    key={m.id}
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "var(--text-muted)",
+                      textAlign: "center",
+                      margin: "0.25rem 0",
+                      fontStyle: "italic",
+                    }}
+                  >
+                    — {m.message} ({m.timestamp}) —
+                  </div>
+                );
+              }
+
+              const isMe = user?.username === m.username;
+              return (
+                <div
+                  key={m.id}
+                  style={{
+                    background: isMe ? "rgba(224, 122, 95, 0.08)" : "var(--bg-subtle)",
+                    border: isMe ? "1px solid rgba(224, 122, 95, 0.2)" : "1px solid var(--border-subtle)",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "0.5rem 0.65rem",
+                    fontSize: "0.8125rem",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.2rem" }}>
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        color: isMe ? "var(--accent-peach)" : "#93c5fd",
+                      }}
+                    >
+                      {m.username}
+                    </span>
+                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{m.timestamp}</span>
+                  </div>
+                  <p style={{ color: "var(--text-primary)", wordBreak: "break-word" }}>{m.message}</p>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Quick message shortcuts */}
+        <div
+          style={{
+            display: "flex",
+            gap: "0.35rem",
+            padding: "0.5rem 0",
+            overflowX: "auto",
+          }}
+        >
+          {["Hello everyone! 👋", "Awesome stream!", "SpawniX is fast 🚀"].map((txt) => (
+            <button
+              key={txt}
+              onClick={() => sendChatMessage(txt)}
+              disabled={status !== "CONNECTED"}
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: "0.7rem", padding: "0.2rem 0.5rem", whiteSpace: "nowrap" }}
+            >
+              {txt}
+            </button>
+          ))}
+        </div>
+
+        {/* Input box */}
+        <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+          <input
+            className="input-field"
+            style={{ fontSize: "0.85rem" }}
+            placeholder={status === "CONNECTED" ? "Send a message..." : "Connect to send messages"}
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            disabled={status !== "CONNECTED"}
+          />
+          <button
+            type="submit"
+            disabled={status !== "CONNECTED" || !inputText.trim()}
+            className="btn btn-primary btn-sm"
+            style={{ padding: "0.5rem 0.9rem" }}
+          >
+            Send
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

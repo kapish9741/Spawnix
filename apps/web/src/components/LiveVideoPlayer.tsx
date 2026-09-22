@@ -1,0 +1,709 @@
+"use client";
+
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import Hls from "hls.js";
+import { api } from "../lib/api";
+
+interface LiveVideoPlayerProps {
+  streamId?: string | null;
+  streamKey?: string | null;
+  hlsUrl?: string | null;
+  embedUrl?: string | null;
+  streamTitle?: string;
+  creatorName?: string;
+  isPublicLive?: boolean;
+  category?: string;
+  thumbnailUrl?: string;
+  viewerCount?: number;
+  totalViews?: number;
+  token?: string | null;
+  onRefresh?: () => void;
+}
+
+export function LiveVideoPlayer({
+  streamId,
+  streamKey,
+  hlsUrl: propHlsUrl,
+  embedUrl: propEmbedUrl,
+  streamTitle = "Live Broadcast",
+  creatorName = "Creator",
+  isPublicLive,
+  category,
+  thumbnailUrl,
+  viewerCount = 0,
+  totalViews = 0,
+  token,
+  onRefresh,
+}: LiveVideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  const recordedInitialViewRef = useRef<string | null>(null);
+
+  const [isLive, setIsLive] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolume] = useState(1);
+  const [resolution, setResolution] = useState<string | null>(null);
+  const [playerMode, setPlayerMode] = useState<"hls" | "embed">("hls");
+  const [statusMessage, setStatusMessage] = useState<string>("Connecting to media server...");
+  const [retryCount, setRetryCount] = useState(0);
+
+  const effectiveHlsUrl =
+    propHlsUrl ||
+    (streamKey ? `http://localhost:8888/live/${encodeURIComponent(streamKey)}/index.m3u8` : null);
+
+  const effectiveEmbedUrl =
+    propEmbedUrl ||
+    (streamKey
+      ? `http://localhost:8888/live/${encodeURIComponent(streamKey)}/?autoplay=1&muted=1&controls=1`
+      : null);
+
+  const cleanupHls = useCallback(() => {
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+  }, []);
+
+  const loadStream = useCallback(() => {
+    if (isPublicLive === false) {
+      cleanupHls();
+      setIsLive(false);
+      setStatusMessage("The creator has not clicked Go Live yet. The stream will automatically start playing once they go live!");
+      return;
+    }
+    if (!effectiveHlsUrl || !videoRef.current || playerMode !== "hls") return;
+
+    cleanupHls();
+    const video = videoRef.current;
+
+    // Check Hls.js support
+    if (Hls.isSupported()) {
+      const hls = new Hls({
+        liveSyncDurationCount: 3,
+        liveMaxLatencyDurationCount: 6,
+        maxLiveSyncPlaybackRate: 1.5,
+        enableWorker: true,
+        lowLatencyMode: true,
+      });
+      hlsRef.current = hls;
+
+      hls.loadSource(effectiveHlsUrl);
+      hls.attachMedia(video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+        setIsLive(true);
+        setStatusMessage("");
+        video.play().catch(() => {
+          // Autoplay policy prevented playback, remains paused or muted
+        });
+
+        if (data.levels && data.levels.length > 0) {
+          const l = data.levels[0];
+          if (l.width && l.height) {
+            setResolution(`${l.width}x${l.height}`);
+          }
+        }
+      });
+
+      hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
+        setIsLive(true);
+        setStatusMessage("");
+        const details = data.details;
+        if (details && details.totalduration > 0) {
+          // Live stream actively sending chunks
+        }
+      });
+
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              // Stream probably offline / 404 or connection dropped
+              setIsLive(false);
+              setStatusMessage("Waiting for OBS stream to start broadcasting...");
+              // Retry loading manifest after 3s
+              setTimeout(() => {
+                setRetryCount((c) => c + 1);
+              }, 3000);
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              break;
+            default:
+              cleanupHls();
+              setIsLive(false);
+              setStatusMessage("Stream disconnected. Retrying...");
+              setTimeout(() => {
+                setRetryCount((c) => c + 1);
+              }, 3000);
+              break;
+          }
+        }
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      // Native HLS for Safari / iOS
+      video.src = effectiveHlsUrl;
+      video.addEventListener("loadedmetadata", () => {
+        setIsLive(true);
+        setStatusMessage("");
+        video.play().catch(() => {});
+        if (video.videoWidth && video.videoHeight) {
+          setResolution(`${video.videoWidth}x${video.videoHeight}`);
+        }
+      });
+
+      video.addEventListener("error", () => {
+        setIsLive(false);
+        setStatusMessage("Waiting for OBS stream to start broadcasting...");
+        setTimeout(() => {
+          setRetryCount((c) => c + 1);
+        }, 3000);
+      });
+    } else {
+      setPlayerMode("embed");
+    }
+  }, [effectiveHlsUrl, playerMode, cleanupHls, isPublicLive]);
+
+  useEffect(() => {
+    loadStream();
+    return () => {
+      cleanupHls();
+    };
+  }, [loadStream, retryCount, isPublicLive]);
+
+  // Send view record & periodic heartbeat when stream is actively playing
+  useEffect(() => {
+    if (!isLive || !isPlaying) return;
+
+    const currentStreamId = streamId || "active";
+
+    // Initial view record
+    if (recordedInitialViewRef.current !== currentStreamId) {
+      recordedInitialViewRef.current = currentStreamId;
+      api.stream.recordView({ streamId: currentStreamId, durationSeconds: 0 }, token || undefined).catch(() => {});
+    }
+
+    // Periodic heartbeat every 30s to accrue watch duration and live view stats
+    const heartbeatTimer = setInterval(() => {
+      api.stream.recordView({ streamId: currentStreamId, durationSeconds: 30 }, token || undefined).catch(() => {});
+    }, 30000);
+
+    return () => clearInterval(heartbeatTimer);
+  }, [isLive, isPlaying, streamId, token]);
+
+  const togglePlay = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play();
+      setIsPlaying(true);
+    } else {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const toggleMute = () => {
+    if (!videoRef.current) return;
+    const newMuted = !videoRef.current.muted;
+    videoRef.current.muted = newMuted;
+    setIsMuted(newMuted);
+    if (!newMuted && volume === 0) {
+      videoRef.current.volume = 0.5;
+      setVolume(0.5);
+    }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = parseFloat(e.target.value);
+    setVolume(val);
+    if (videoRef.current) {
+      videoRef.current.volume = val;
+      videoRef.current.muted = val === 0;
+      setIsMuted(val === 0);
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (!videoRef.current) return;
+    if (!document.fullscreenElement) {
+      videoRef.current.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const handleReload = () => {
+    cleanupHls();
+    setStatusMessage("Reloading stream...");
+    setRetryCount((c) => c + 1);
+    onRefresh?.();
+  };
+
+  return (
+    <div
+      className="card"
+      style={{
+        padding: "0",
+        overflow: "hidden",
+        position: "relative",
+        background: "#050507",
+        border: "1px solid var(--border-subtle)",
+        borderRadius: "var(--radius-lg)",
+      }}
+    >
+      {/* 16:9 Aspect Ratio Video Stage */}
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          aspectRatio: "16 / 9",
+          background: "#08080c",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        {/* Real HTML5 Video element with HLS */}
+        {playerMode === "hls" && (
+          <video
+            ref={videoRef}
+            autoPlay
+            muted={isMuted}
+            playsInline
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onLoadedMetadata={() => {
+              if (videoRef.current?.videoWidth) {
+                setResolution(`${videoRef.current.videoWidth}x${videoRef.current.videoHeight}`);
+              }
+            }}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              display: isLive ? "block" : "none",
+            }}
+          />
+        )}
+
+        {/* Embedded Iframe fallback mode */}
+        {playerMode === "embed" && effectiveEmbedUrl && (
+          <iframe
+            src={effectiveEmbedUrl}
+            style={{
+              width: "100%",
+              height: "100%",
+              border: "none",
+            }}
+            allow="autoplay; fullscreen; encrypted-media"
+            title="MediaMTX Live Stream"
+          />
+        )}
+
+        {/* Offline / Standby State (When stream has not started or is paused in OBS) */}
+        {!isLive && playerMode === "hls" && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "radial-gradient(circle at center, #161622 0%, #09090e 100%)",
+              padding: "2rem",
+              textAlign: "center",
+            }}
+          >
+            {/* Animated Radar Pulse Icon */}
+            <div
+              style={{
+                position: "relative",
+                width: "80px",
+                height: "80px",
+                marginBottom: "1.25rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  borderRadius: "50%",
+                  border: "2px solid rgba(224, 122, 95, 0.4)",
+                  animation: "ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
+                }}
+              />
+              <div
+                style={{
+                  width: "56px",
+                  height: "56px",
+                  borderRadius: "50%",
+                  background: "linear-gradient(135deg, #e07a5f 0%, #312e81 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 0 30px rgba(224, 122, 95, 0.4)",
+                  zIndex: 2,
+                }}
+              >
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
+                  <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+                  <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+                  <circle cx="12" cy="12" r="2" />
+                  <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+                  <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+                </svg>
+              </div>
+            </div>
+
+            <h3 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#fff", marginBottom: "0.4rem" }}>
+              {isPublicLive === false ? "Stream is Currently Offline" : "Stream is Offline"}
+            </h3>
+            <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", maxWidth: "420px", lineHeight: "1.5" }}>
+              {isPublicLive === false
+                ? "The creator is currently off air. Once they click 'Go Live' in the Studio, this stream will start broadcasting automatically."
+                : statusMessage || "Waiting for stream from OBS Studio..."}
+            </p>
+            {isPublicLive === false ? (
+              <p style={{ color: "var(--text-muted)", fontSize: "0.75rem", marginTop: "0.5rem" }}>
+                Auto-sync active: Checking for live broadcast every few seconds...
+              </p>
+            ) : (
+              <p style={{ color: "var(--text-muted)", fontSize: "0.75rem", marginTop: "0.5rem" }}>
+                Open OBS Studio → paste your Stream Key below → click <strong>Start Streaming</strong>.
+              </p>
+            )}
+
+            <button
+              onClick={handleReload}
+              className="btn btn-secondary btn-sm"
+              style={{ marginTop: "1rem", borderColor: "rgba(224, 122, 95, 0.4)", color: "var(--accent-peach)" }}
+            >
+              🔄 Check Stream Now
+            </button>
+          </div>
+        )}
+
+        {/* Top Overlay Badge: Live indicator & mode switcher */}
+        <div
+          style={{
+            position: "absolute",
+            top: "1rem",
+            left: "1rem",
+            right: "1rem",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            pointerEvents: "none",
+            zIndex: 10,
+          }}
+        >
+          {/* Live / Offline Status & Live Viewers Count */}
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            {isLive ? (
+              <>
+                <span
+                  className="badge"
+                  style={{
+                    background: "rgba(229, 9, 20, 0.95)",
+                    color: "#fff",
+                    fontWeight: 800,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    boxShadow: "0 0 14px rgba(229, 9, 20, 0.7)",
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      background: "#fff",
+                      animation: "pulse 1.5s infinite",
+                    }}
+                  />
+                  LIVE
+                </span>
+
+                {/* Real-time Live Viewer Count Badge */}
+                <span
+                  className="badge"
+                  style={{
+                    background: "rgba(12, 12, 18, 0.85)",
+                    border: "1px solid rgba(229, 9, 20, 0.45)",
+                    color: "#fca5a5",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                    backdropFilter: "blur(8px)",
+                  }}
+                >
+                  <span style={{ fontSize: "0.8rem" }}>👥</span>
+                  {viewerCount} {viewerCount === 1 ? "viewer" : "viewers"}
+                </span>
+
+                {totalViews > 0 && (
+                  <span
+                    style={{
+                      background: "rgba(0, 0, 0, 0.75)",
+                      backdropFilter: "blur(6px)",
+                      padding: "0.2rem 0.55rem",
+                      borderRadius: "4px",
+                      fontSize: "0.72rem",
+                      color: "#cbd5e1",
+                      fontWeight: 600,
+                      border: "1px solid rgba(255,255,255,0.12)",
+                    }}
+                  >
+                    👁️ {totalViews.toLocaleString()} views
+                  </span>
+                )}
+              </>
+            ) : (
+              <span
+                className="badge"
+                style={{
+                  background: "rgba(39, 39, 42, 0.8)",
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                OFFLINE
+              </span>
+            )}
+
+            {resolution && isLive && (
+              <span
+                style={{
+                  background: "rgba(0, 0, 0, 0.7)",
+                  backdropFilter: "blur(4px)",
+                  padding: "0.2rem 0.5rem",
+                  borderRadius: "4px",
+                  fontSize: "0.75rem",
+                  color: "#f4f4f5",
+                  fontWeight: 600,
+                  border: "1px solid rgba(255,255,255,0.1)",
+                }}
+              >
+                {resolution}
+              </span>
+            )}
+          </div>
+
+          {/* Player Mode Switcher */}
+          <div style={{ pointerEvents: "auto", display: "flex", gap: "0.4rem" }}>
+            <button
+              onClick={() => setPlayerMode("hls")}
+              className={`btn btn-sm ${playerMode === "hls" ? "btn-primary" : "btn-secondary"}`}
+              style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem" }}
+            >
+              HLS Player
+            </button>
+            <button
+              onClick={() => setPlayerMode("embed")}
+              className={`btn btn-sm ${playerMode === "embed" ? "btn-primary" : "btn-secondary"}`}
+              style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem" }}
+            >
+              Direct Embed
+            </button>
+            {effectiveHlsUrl && (
+              <a
+                href={effectiveEmbedUrl || effectiveHlsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary btn-sm"
+                title="Open stream preview in a separate tab"
+                style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem" }}
+              >
+                ↗ External
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Unmute Prompt Banner when Video is Playing Muted */}
+        {isLive && isMuted && (
+          <button
+            onClick={toggleMute}
+            style={{
+              position: "absolute",
+              top: "4rem",
+              left: "50%",
+              transform: "translateX(-50%)",
+              background: "rgba(0, 0, 0, 0.75)",
+              border: "1px solid rgba(224, 122, 95, 0.6)",
+              borderRadius: "20px",
+              padding: "0.4rem 1rem",
+              color: "#fff",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              zIndex: 10,
+              boxShadow: "0 4px 14px rgba(0,0,0,0.5)",
+            }}
+          >
+            🔊 Click to Unmute Audio
+          </button>
+        )}
+
+        {/* Bottom Control Bar */}
+        <div
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            padding: "0.75rem 1.25rem",
+            background: "linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.3) 70%, transparent 100%)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: "0.8rem",
+            zIndex: 10,
+          }}
+        >
+          {/* Left Controls */}
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <button
+              onClick={togglePlay}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#fff",
+                cursor: "pointer",
+                padding: "4px",
+                display: "flex",
+                alignItems: "center",
+              }}
+              title={isPlaying ? "Pause" : "Play"}
+            >
+              {isPlaying ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" />
+                  <rect x="14" y="4" width="4" height="16" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+              )}
+            </button>
+
+            {/* Volume / Mute */}
+            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <button
+                onClick={toggleMute}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#fff",
+                  cursor: "pointer",
+                  padding: "4px",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+                title={isMuted ? "Unmute" : "Mute"}
+              >
+                {isMuted ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <line x1="1" y1="1" x2="23" y2="23" stroke="#fff" strokeWidth="2" />
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  </svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="#fff" strokeWidth="2" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="#fff" strokeWidth="2" />
+                  </svg>
+                )}
+              </button>
+
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={isMuted ? 0 : volume}
+                onChange={handleVolumeChange}
+                style={{ width: "65px", accentColor: "var(--accent-peach)", cursor: "pointer" }}
+              />
+            </div>
+
+            <span style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>
+              {isLive ? "● LIVE Broadcast" : "Offline"}
+            </span>
+          </div>
+
+          {/* Right Controls */}
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <button
+              onClick={handleReload}
+              style={{
+                background: "none",
+                border: "none",
+                color: "var(--text-secondary)",
+                cursor: "pointer",
+                fontSize: "0.75rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.3rem",
+              }}
+              title="Resync video stream"
+            >
+              🔄 Resync
+            </button>
+
+            <button
+              onClick={toggleFullscreen}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#fff",
+                cursor: "pointer",
+                padding: "4px",
+                display: "flex",
+                alignItems: "center",
+              }}
+              title="Fullscreen"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Stream Info Header below player */}
+      <div style={{ padding: "1.25rem 1.5rem" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
+          <div>
+            <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#fff" }}>
+              {streamTitle}
+            </h2>
+            <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginTop: "0.25rem" }}>
+              Broadcasting by <span style={{ color: "var(--accent-peach)", fontWeight: 700 }}>{creatorName}</span>
+            </p>
+          </div>
+
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <span className="badge badge-peach">MediaMTX HLS</span>
+            <span className="badge badge-peach">RTMP Ingest</span>
+            {isLive && <span className="badge badge-online">Streaming</span>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

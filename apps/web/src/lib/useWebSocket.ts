@@ -1,0 +1,233 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { WS_BASE_URL, getDynamicWsBase, subscribeNetworkLogs } from "./api";
+
+export type WsStatus = "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
+
+export interface ChatMessageItem {
+  id: string;
+  roomId: string;
+  userId: string;
+  username: string;
+  message: string;
+  timestamp: string;
+  isSystem?: boolean;
+}
+
+export function useSpawniXWebSocket(token: string | null, activeRoom: string) {
+  const [status, setStatus] = useState<WsStatus>("DISCONNECTED");
+  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const [viewerCount, setViewerCount] = useState<number>(0);
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const pingStartRef = useRef<number | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const disconnect = useCallback(() => {
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    if (wsRef.current) {
+      wsRef.current.onclose = null;
+      wsRef.current.onerror = null;
+      wsRef.current.onmessage = null;
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    setStatus("DISCONNECTED");
+  }, []);
+
+  const sendEvent = useCallback((eventObj: object) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      const payload = JSON.stringify(eventObj);
+      wsRef.current.send(payload);
+      return true;
+    }
+    return false;
+  }, []);
+
+  const connect = useCallback(() => {
+    if (!token) {
+      setStatus("DISCONNECTED");
+      setLastError("Bearer token required to connect to WebSocket");
+      return;
+    }
+
+    disconnect();
+    setStatus("CONNECTING");
+    setLastError(null);
+
+    try {
+      const baseUrl = getDynamicWsBase();
+      const url = `${baseUrl}?token=${encodeURIComponent(token)}`;
+      const ws = new WebSocket(url);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setStatus("CONNECTED");
+        setLastError(null);
+        // Automatically join the current active room
+        if (activeRoom) {
+          sendEvent({ type: "room.join", roomId: activeRoom });
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          
+          if (data.type === "chat.message" || data.type === "chat.broadcast") {
+            const rawTs = data.payload?.createdAt;
+            const formattedTime = rawTs
+              ? typeof rawTs === "number" || !isNaN(Date.parse(rawTs))
+                ? new Date(rawTs).toLocaleTimeString()
+                : String(rawTs)
+              : new Date().toLocaleTimeString();
+
+            const msg: ChatMessageItem = {
+              id: data.payload?.id || Math.random().toString(36).substring(2, 9),
+              roomId: data.payload?.roomId || activeRoom,
+              userId: data.payload?.userId || "unknown",
+              username: data.payload?.username || "Anonymous",
+              message: data.payload?.message || "",
+              timestamp: formattedTime,
+            };
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === msg.id)) return prev;
+              return [...prev.slice(-150), msg];
+            });
+          } else if (data.type === "chat.message_deleted") {
+            const deletedId = data.payload?.messageId;
+            if (deletedId) {
+              setMessages((prev) => prev.filter((m) => m.id !== deletedId));
+            }
+          } else if (data.type === "room.joined") {
+            if (typeof data.payload?.viewers === "number") {
+              setViewerCount(data.payload.viewers);
+            }
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: Math.random().toString(36),
+                roomId: activeRoom,
+                userId: "system",
+                username: "System",
+                message: `Joined room: ${data.payload?.roomId || activeRoom}`,
+                timestamp: new Date().toLocaleTimeString(),
+                isSystem: true,
+              },
+            ]);
+          } else if (data.type === "presence.viewers") {
+            if (typeof data.payload?.viewers === "number") {
+              setViewerCount(data.payload.viewers);
+            }
+          } else if (data.type === "presence.pong") {
+            if (pingStartRef.current) {
+              setLatencyMs(Date.now() - pingStartRef.current);
+              pingStartRef.current = null;
+            }
+          } else if (data.type === "error") {
+            setLastError(data.payload?.message || "WebSocket Error event received");
+          }
+        } catch {
+          // non-JSON message
+        }
+      };
+
+      ws.onerror = (e) => {
+        setLastError("WebSocket connection encountered an error");
+        setStatus("ERROR");
+      };
+
+      ws.onclose = (e) => {
+        setStatus("DISCONNECTED");
+        if (e.code === 1008 || e.code === 4001 || e.code === 403) {
+          setLastError(`Authentication failed (code ${e.code})`);
+        }
+      };
+    } catch (err: any) {
+      setStatus("ERROR");
+      setLastError(err?.message || "Failed to initialize WebSocket");
+    }
+  }, [token, activeRoom, disconnect, sendEvent]);
+
+  // Join room when room changes and connection is open
+  useEffect(() => {
+    if (status === "CONNECTED" && activeRoom) {
+      sendEvent({ type: "room.join", roomId: activeRoom });
+    }
+  }, [activeRoom, status, sendEvent]);
+
+  // Auto-connect when token is present
+  useEffect(() => {
+    if (token) {
+      connect();
+    } else {
+      disconnect();
+    }
+  }, [token, connect, disconnect]);
+
+  // Clean up on unmount
+  useEffect(() => {
+    return () => {
+      disconnect();
+    };
+  }, [disconnect]);
+
+  const sendChatMessage = useCallback(
+    (message: string) => {
+      if (!message.trim()) return false;
+      return sendEvent({
+        type: "chat.send",
+        roomId: activeRoom,
+        message: message.trim(),
+      });
+    },
+    [activeRoom, sendEvent]
+  );
+
+  const ping = useCallback(() => {
+    pingStartRef.current = Date.now();
+    return sendEvent({ type: "presence.ping" });
+  }, [sendEvent]);
+
+  const timeoutUser = useCallback(
+    (targetUserId: string, durationSeconds = 300) => {
+      return sendEvent({
+        type: "chat.timeout",
+        roomId: activeRoom,
+        userId: targetUserId,
+        durationSeconds,
+      });
+    },
+    [activeRoom, sendEvent]
+  );
+
+  const deleteChatMessage = useCallback(
+    (messageId: string) => {
+      return sendEvent({
+        type: "chat.delete",
+        roomId: activeRoom,
+        messageId,
+      });
+    },
+    [activeRoom, sendEvent]
+  );
+
+  return {
+    status,
+    messages,
+    viewerCount,
+    lastError,
+    latencyMs,
+    connect,
+    disconnect,
+    sendChatMessage,
+    ping,
+    timeoutUser,
+    deleteChatMessage,
+    clearMessages: () => setMessages([]),
+  };
+}

@@ -1,0 +1,333 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  USER
+  CREATOR
+  MODERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum StreamStatus {
+  OFFLINE
+  STARTING
+  LIVE
+  ENDING
+  ENDED
+  ERROR
+}
+
+enum StreamCategory {
+  GAMING
+  ASMR
+  IRL
+  MUSIC
+  SPORTS
+  CREATIVE
+  TALK
+  EDUCATION
+  COOKING
+  TRAVEL
+  TECH
+  JUST_CHATTING
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  username     String     @unique
+  passwordHash String
+  role         UserRole   @default(USER)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  profile                 Profile?
+  creatorProfile          CreatorProfile?
+  following               Follow[]           @relation("UserFollowing")
+  followers               Follow[]           @relation("UserFollowers")
+  chatMessages            ChatMessage[]
+  moderatorActions        ModerationAction[] @relation("ModeratorActions")
+  targetedActions         ModerationAction[] @relation("TargetUserActions")
+  notifications           Notification[]
+  clipsCreated            Clip[]
+  watchHistory            WatchHistory[]
+
+  @@map("users")
+}
+
+model Profile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  bio         String?
+  avatarUrl   String?
+  bannerUrl   String?
+  socialLinks Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("profiles")
+}
+
+model CreatorProfile {
+  id                String      @id @default(uuid())
+  userId            String      @unique
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  streamTitle       String      @default("Untitled Stream")
+  streamDescription String?
+  isLive            Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  streamKeys        StreamKey[]
+  streams           Stream[]
+  scheduledStreams   ScheduledStream[]
+  vods              Vod[]
+  clips             Clip[]
+
+  @@map("creator_profiles")
+}
+
+model StreamKey {
+  id               String         @id @default(uuid())
+  creatorProfileId String
+  creatorProfile   CreatorProfile @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  keyHash          String         @unique
+  encryptedKey     String
+  keyPrefix        String         @default("spx_live_")
+  keyLast4         String
+  isRevoked        Boolean        @default(false)
+  revokedAt        DateTime?
+  lastUsedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([creatorProfileId, isRevoked])
+  @@index([keyHash, isRevoked])
+  @@map("stream_keys")
+}
+
+model Stream {
+  id               String          @id @default(uuid())
+  creatorProfileId String
+  creatorProfile   CreatorProfile  @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  title            String
+  description      String?
+  thumbnailUrl     String?
+  streamCategory   StreamCategory  @default(JUST_CHATTING)
+  status           StreamStatus    @default(OFFLINE)
+  categoryId       String?
+  category         Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  totalViews       Int             @default(0)
+  peakViewers      Int             @default(0)
+  scheduledAt      DateTime?
+  startedAt        DateTime?
+  endedAt          DateTime?
+  durationSeconds  Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  tags         StreamTag[]
+  sessions     StreamSession[]
+  vods         Vod[]
+  clips        Clip[]
+  watchHistory WatchHistory[]
+
+  @@index([creatorProfileId, status])
+  @@map("streams")
+}
+
+model StreamSession {
+  id              String    @id @default(uuid())
+  streamId        String
+  stream          Stream    @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+  peakViewers     Int       @default(0)
+  averageViewers  Float     @default(0)
+  durationSeconds Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("stream_sessions")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  iconUrl     String?
+  coverUrl    String?
+  isGame      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  streams Stream[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  streams StreamTag[]
+
+  @@map("tags")
+}
+
+model StreamTag {
+  streamId String
+  tagId    String
+  stream   Stream @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([streamId, tagId])
+  @@map("stream_tags")
+}
+
+model ScheduledStream {
+  id               String         @id @default(uuid())
+  creatorProfileId String
+  creatorProfile   CreatorProfile @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  title            String
+  description      String?
+  thumbnailUrl     String?
+  streamCategory   StreamCategory @default(JUST_CHATTING)
+  scheduledAt      DateTime
+  isCancelled      Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([creatorProfileId, scheduledAt])
+  @@map("scheduled_streams")
+}
+
+model Follow {
+  id         String   @id @default(uuid())
+  followerId String
+  follower   User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  creatorId  String
+  creator    User     @relation("UserFollowers", fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([followerId, creatorId])
+  @@map("follows")
+}
+
+model ChatMessage {
+  id        String    @id @default(uuid())
+  roomId    String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([roomId, createdAt])
+  @@map("chat_messages")
+}
+
+model ModerationAction {
+  id              String   @id @default(uuid())
+  moderatorId     String
+  moderator       User     @relation("ModeratorActions", fields: [moderatorId], references: [id], onDelete: Cascade)
+  targetUserId    String
+  targetUser      User     @relation("TargetUserActions", fields: [targetUserId], references: [id], onDelete: Cascade)
+  streamId        String?
+  action          String
+  reason          String?
+  durationSeconds Int?
+  createdAt       DateTime @default(now())
+
+  @@map("moderation_actions")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model Vod {
+  id               String         @id @default(uuid())
+  streamId         String?
+  stream           Stream?        @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  creatorProfileId String
+  creatorProfile   CreatorProfile @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  title            String
+  description      String?
+  duration         Int            @default(0)
+  storageKey       String
+  thumbnailKey     String?
+  visibility       String         @default("PUBLIC")
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@map("vods")
+}
+
+model Clip {
+  id               String         @id @default(uuid())
+  streamId         String?
+  stream           Stream?        @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  creatorProfileId String
+  creatorProfile   CreatorProfile @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  creatorUserId    String
+  createdByUser    User           @relation(fields: [creatorUserId], references: [id], onDelete: Cascade)
+  title            String
+  startTime        Float
+  endTime          Float
+  duration         Float
+  storageKey       String
+  thumbnailKey     String?
+  views            Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@map("clips")
+}
+
+model WatchHistory {
+  id                   String   @id @default(uuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  streamId             String
+  stream               Stream   @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  watchDurationSeconds Int      @default(0)
+  lastWatchedAt        DateTime @default(now())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@unique([userId, streamId])
+  @@index([userId, lastWatchedAt])
+  @@map("watch_history")
+}

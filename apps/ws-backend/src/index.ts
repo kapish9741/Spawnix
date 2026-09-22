@@ -1,0 +1,489 @@
+import http from "node:http";
+import crypto from "node:crypto";
+import { WebSocketServer, WebSocket } from "ws";
+import { Redis } from "ioredis";
+
+import { config } from "./config.js";
+import { logger } from "./logger.js";
+import { authenticate } from "./auth.js";
+import { parseEvent } from "./protocol.js";
+import { FixedWindowRateLimiter } from "./ratelimit.js";
+import { RoomManager } from "./rooms.js";
+import { PubSubBus } from "./pubsub.js";
+import type { ClientMeta, AuthUser } from "./types.js";
+
+const redis = new Redis(config.REDIS_URL, {
+  lazyConnect: true,
+  maxRetriesPerRequest: 1,
+  retryStrategy: () => null
+});
+redis.on("error", (err: Error) => {
+  logger.warn({ error: err.message }, "Redis connection error (rate limiter running in memory mode)");
+});
+void redis.connect().catch(() => {});
+
+const limiter = new FixedWindowRateLimiter(redis, "spawnix:rl");
+const rooms = new RoomManager();
+const bus = new PubSubBus(config.REDIS_URL);
+
+const ipConnections = new Map<string, number>();
+const userConnections = new Map<string, number>();
+
+function getIp(req: http.IncomingMessage): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string") {
+    const firstIp = forwarded.split(",")[0]?.trim();
+    if (firstIp) return firstIp;
+  }
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) {
+    return realIp.trim();
+  }
+  return req.socket.remoteAddress ?? "unknown";
+}
+
+function originAllowed(origin: string | undefined): boolean {
+  if (!origin) return config.NODE_ENV === "development";
+  return config.allowedOrigins.has(origin);
+}
+
+function extractBearer(req: http.IncomingMessage): string | null {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) return header.slice(7).trim();
+
+  // Support token passed via query parameter (standard for browser WebSockets)
+  if (req.url) {
+    try {
+      const parsedUrl = new URL(req.url, "http://localhost");
+      const token = parsedUrl.searchParams.get("token");
+      if (token) return token.trim();
+    } catch {
+      // ignore URL parse errors
+    }
+  }
+
+  // Support token passed via Sec-WebSocket-Protocol
+  const secProto = req.headers["sec-websocket-protocol"];
+  if (secProto) {
+    const protocols = secProto.split(",").map((s) => s.trim());
+    if (protocols.length > 0 && protocols[protocols.length - 1]) {
+      return protocols[protocols.length - 1];
+    }
+  }
+
+  return null;
+}
+
+function authenticateFromProtocol(req: http.IncomingMessage): Promise<AuthUser> {
+  const token = extractBearer(req);
+  if (!token) throw new Error("Missing bearer token");
+  return authenticate(token);
+}
+
+function increment(map: Map<string, number>, key: string) {
+  map.set(key, (map.get(key) ?? 0) + 1);
+}
+
+function decrement(map: Map<string, number>, key: string) {
+  const next = (map.get(key) ?? 1) - 1;
+  if (next <= 0) map.delete(key);
+  else map.set(key, next);
+}
+
+function isModerator(user: AuthUser) {
+  return user.roles.includes("moderator") || user.roles.includes("admin");
+}
+
+function errorEvent(message: string, requestId?: string) {
+  return {
+    type: "error",
+    requestId,
+    payload: { message }
+  };
+}
+
+const server = http.createServer((req, res) => {
+  const origin = req.headers.origin;
+  if (origin && originAllowed(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+  } else {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if (req.url === "/health") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
+  if (req.url === "/ready") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
+  if (req.url?.startsWith("/viewers") || req.url?.startsWith("/api/viewers")) {
+    const parsedUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    const roomId = parsedUrl.searchParams.get("room") || "room:main";
+    const count = rooms.roomSize(roomId);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true, roomId, viewers: count }));
+    return;
+  }
+
+  res.writeHead(404);
+  res.end();
+});
+
+const wss = new WebSocketServer({
+  noServer: true,
+  maxPayload: config.MAX_MESSAGE_BYTES,
+  perMessageDeflate: false
+});
+
+server.on("upgrade", async (req, socket, head) => {
+  try {
+    const pathname = req.url ? req.url.split("?")[0] : "";
+    if (pathname !== "/ws") {
+      socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+
+    const origin = req.headers.origin;
+    if (!originAllowed(origin)) {
+      socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+
+    const ip = getIp(req);
+    const currentIpConnections = ipConnections.get(ip) ?? 0;
+    if (currentIpConnections >= config.MAX_CONNECTIONS_PER_IP) {
+      socket.write("HTTP/1.1 429 Too Many Requests\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+
+    const user = await authenticateFromProtocol(req);
+    const currentUserConnections = userConnections.get(user.id) ?? 0;
+    if (currentUserConnections >= config.MAX_CONNECTIONS_PER_USER) {
+      socket.write("HTTP/1.1 429 Too Many Requests\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit("connection", ws, req, user, ip);
+    });
+  } catch (error) {
+    logger.info({ error: error instanceof Error ? error.message : error }, "WS upgrade rejected");
+    socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+    socket.destroy();
+  }
+});
+
+wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, ip: string) => {
+  const id = crypto.randomUUID();
+  const now = Date.now();
+
+  const client: ClientMeta = {
+    id,
+    ip,
+    user,
+    connectedAt: now,
+    lastPongAt: now,
+    rooms: new Set(),
+    ws
+  };
+
+  rooms.addClient(client);
+  increment(ipConnections, ip);
+  increment(userConnections, user.id);
+
+  ws.on("pong", () => {
+    client.lastPongAt = Date.now();
+  });
+
+  ws.send(JSON.stringify({
+    type: "connection.ready",
+    payload: {
+      connectionId: id,
+      userId: user.id,
+      serverTime: Date.now()
+    }
+  }));
+
+  ws.on("message", async (data, isBinary) => {
+    if (isBinary) {
+      ws.close(1003, "Binary messages are not supported");
+      return;
+    }
+
+    const raw = data.toString();
+
+    try {
+      const event = parseEvent(raw, config.MAX_MESSAGE_BYTES);
+      const requestId = "requestId" in event ? event.requestId : undefined;
+
+      if (event.type === "presence.ping") {
+        ws.send(JSON.stringify({
+          type: "presence.pong",
+          requestId,
+          payload: { serverTime: Date.now() }
+        }));
+        return;
+      }
+
+      if (event.type === "room.join") {
+        // In production, call your API/authz service here to verify the user
+        // may access the requested room/stream. Never rely only on room naming.
+        rooms.join(client, event.roomId);
+
+        await bus.publish({
+          roomId: event.roomId,
+          origin: id,
+          event: {
+            type: "presence.joined",
+            payload: {
+              userId: user.id,
+              username: user.username
+            }
+          }
+        });
+
+        // Broadcast real-time live viewer count to the room
+        await bus.publish({
+          roomId: event.roomId,
+          event: {
+            type: "presence.viewers",
+            payload: {
+              roomId: event.roomId,
+              viewers: rooms.roomSize(event.roomId)
+            }
+          }
+        });
+
+        rooms.send(client, {
+          type: "room.joined",
+          requestId,
+          payload: {
+            roomId: event.roomId,
+            viewers: rooms.roomSize(event.roomId)
+          }
+        });
+        return;
+      }
+
+      if (event.type === "room.leave") {
+        if (!rooms.has(client, event.roomId)) return;
+        rooms.leave(client, event.roomId);
+
+        await bus.publish({
+          roomId: event.roomId,
+          origin: id,
+          event: {
+            type: "presence.left",
+            payload: { userId: user.id }
+          }
+        });
+
+        // Broadcast real-time live viewer count to the room
+        await bus.publish({
+          roomId: event.roomId,
+          event: {
+            type: "presence.viewers",
+            payload: {
+              roomId: event.roomId,
+              viewers: rooms.roomSize(event.roomId)
+            }
+          }
+        });
+
+        rooms.send(client, {
+          type: "room.left",
+          requestId,
+          payload: { roomId: event.roomId }
+        });
+        return;
+      }
+
+      if (event.type === "chat.send") {
+        if (!rooms.has(client, event.roomId)) {
+          rooms.send(client, errorEvent("Join the room before sending messages", requestId));
+          return;
+        }
+
+        const allowed = await limiter.consume(
+          `chat:${user.id}:${event.roomId}`,
+          config.CHAT_RATE_LIMIT_COUNT,
+          config.CHAT_RATE_LIMIT_WINDOW_MS
+        );
+
+        if (!allowed) {
+          rooms.send(client, errorEvent("You are sending messages too quickly", requestId));
+          return;
+        }
+
+        // Persist chat messages in your API/database before publishing in production.
+        const message = {
+          type: "chat.message",
+          payload: {
+            id: crypto.randomUUID(),
+            roomId: event.roomId,
+            userId: user.id,
+            username: user.username,
+            message: event.message,
+            createdAt: Date.now()
+          }
+        };
+
+        await bus.publish({
+          roomId: event.roomId,
+          // NOTE: Do not exclude sender so that the user who is chatting also sees their own chat message
+          event: message
+        });
+
+        rooms.send(client, {
+          type: "chat.sent",
+          requestId,
+          payload: { accepted: true, messageId: message.payload.id }
+        });
+        return;
+      }
+
+      if (event.type === "chat.delete") {
+        if (!isModerator(user)) {
+          rooms.send(client, errorEvent("Moderator permission required", requestId));
+          return;
+        }
+
+        await bus.publish({
+          roomId: event.roomId,
+          event: {
+            type: "chat.message_deleted",
+            payload: {
+              messageId: event.messageId,
+              moderatorId: user.id,
+              createdAt: Date.now()
+            }
+          }
+        });
+        return;
+      }
+
+      if (event.type === "chat.timeout" || event.type === "chat.ban") {
+        if (!isModerator(user)) {
+          rooms.send(client, errorEvent("Moderator permission required", requestId));
+          return;
+        }
+
+        await bus.publish({
+          roomId: event.roomId,
+          event: {
+            type: event.type === "chat.timeout"
+              ? "chat.user_timed_out"
+              : "chat.user_banned",
+            payload: {
+              userId: event.userId,
+              moderatorId: user.id,
+              ...(event.type === "chat.timeout"
+                ? { durationSeconds: event.durationSeconds }
+                : {}),
+              createdAt: Date.now()
+            }
+          }
+        });
+      }
+    } catch (error) {
+      logger.debug({
+        clientId: id,
+        userId: user.id,
+        error: error instanceof Error ? error.message : error
+      }, "Invalid WS message");
+
+      ws.send(JSON.stringify(errorEvent("Invalid request")));
+    }
+  });
+
+  ws.on("close", async () => {
+    const leftRooms = Array.from(client.rooms);
+    rooms.removeClient(client);
+    decrement(ipConnections, ip);
+    decrement(userConnections, user.id);
+
+    for (const r of leftRooms) {
+      await bus.publish({
+        roomId: r,
+        event: {
+          type: "presence.viewers",
+          payload: {
+            roomId: r,
+            viewers: rooms.roomSize(r)
+          }
+        }
+      });
+    }
+  });
+
+  ws.on("error", (error) => {
+    logger.warn({ clientId: id, error }, "WebSocket error");
+  });
+});
+
+const heartbeat = setInterval(() => {
+  const now = Date.now();
+
+  for (const client of rooms.allClients()) {
+    if (client.ws.readyState !== WebSocket.OPEN) continue;
+
+    if (now - client.lastPongAt > config.CLIENT_TIMEOUT_MS) {
+      client.ws.terminate();
+      continue;
+    }
+
+    client.ws.ping();
+  }
+}, config.HEARTBEAT_INTERVAL_MS);
+
+await bus.start((message) => {
+  // Never trust messages from clients as authority.
+  // Redis should be ACL-protected and only trusted internal services should publish.
+  rooms.broadcast(message.roomId, message.event, message.origin);
+});
+
+server.listen(config.PORT, config.HOST, () => {
+  logger.info({ port: config.PORT, host: config.HOST }, "SpawniX WebSocket server listening");
+});
+
+async function shutdown(signal: string) {
+  logger.info({ signal }, "Shutting down");
+
+  clearInterval(heartbeat);
+
+  for (const ws of wss.clients) {
+    ws.close(1001, "Server shutting down");
+  }
+
+  wss.close();
+  server.close();
+
+  await bus.close();
+  if (redis.status === "ready") {
+    await redis.quit();
+  }
+
+  process.exit(0);
+}
+
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

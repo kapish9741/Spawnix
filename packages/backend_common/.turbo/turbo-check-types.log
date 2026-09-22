@@ -1,0 +1,4 @@
+
+> @repo/backend-common@0.0.0 check-types
+> tsc --noEmit
+
