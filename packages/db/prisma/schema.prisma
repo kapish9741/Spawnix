@@ -93,24 +93,28 @@ model Profile {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  @@index([xp(sort: Desc)])
   @@map("profiles")
 }
 
 model CreatorProfile {
-  id                String      @id @default(uuid())
-  userId            String      @unique
-  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  streamTitle       String      @default("Untitled Stream")
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  streamTitle       String   @default("Untitled Stream")
   streamDescription String?
-  isLive            Boolean     @default(false)
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  isLive            Boolean  @default(false)
+  // Live Studio effect preferences (validated server-side; see @repo/common EffectSettings).
+  effectSettings    Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  streamKeys        StreamKey[]
-  streams           Stream[]
-  scheduledStreams   ScheduledStream[]
-  vods              Vod[]
-  clips             Clip[]
+  streamKeys       StreamKey[]
+  destinations     StreamDestination[]
+  streams          Stream[]
+  scheduledStreams ScheduledStream[]
+  vods             Vod[]
+  clips            Clip[]
 
   @@map("creator_profiles")
 }
@@ -135,14 +139,14 @@ model StreamKey {
 }
 
 model Stream {
-  id               String          @id @default(uuid())
+  id               String         @id @default(uuid())
   creatorProfileId String
-  creatorProfile   CreatorProfile  @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  creatorProfile   CreatorProfile @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
   title            String
   description      String?
   thumbnailUrl     String?
-  streamCategory   StreamCategory  @default(JUST_CHATTING)
-  status           StreamStatus    @default(OFFLINE)
+  streamCategory   StreamCategory @default(JUST_CHATTING)
+  status           StreamStatus   @default(OFFLINE)
   categoryId       String?
   category         Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   totalViews       Int             @default(0)
