@@ -38,13 +38,11 @@ services:
     expose:
       - "1935"      # Internal RTMP ingest for gateway proxy
     ports:
-      - "8888:8888" # Direct HLS playback access
+      - "8888:8888" # Creator preview HLS (key-gated path)
       - "8889:8889" # WebRTC
-      - "9997:9997" # Control API
+      - "127.0.0.1:9997:9997" # Control API, host-only (ingest monitor)
     volumes:
       - ./infrastructure/media/mediamtx.yml:/mediamtx.yml:ro
-    environment:
-      - MTX_EXTERNALAUTHENTICATIONURL=http://host.docker.internal:5002/api/v1/stream/auth
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
