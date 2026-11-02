@@ -12,7 +12,11 @@
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
     "db:generate": "turbo run db:generate",
-    "db:push": "turbo run db:push"
+    "db:push": "turbo run db:push",
+    "transcoder": "turbo run transcoder",
+    "test": "turbo run test",
+    "db:migrate": "npm run db:migrate -w @repo/db",
+    "db:deploy": "npm run db:deploy -w @repo/db"
   },
   "devDependencies": {
     "turbo": "^2.0.0",
