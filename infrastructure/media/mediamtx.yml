@@ -1,30 +1,40 @@
 # SpawniX MediaMTX Configuration for OBS RTMP Ingest
 # https://github.com/bluenviron/mediamtx
+#
+# OBS publishes to rtmp://<host>:1935/live/<stream_key>. The path therefore
+# contains the creator's secret key: it must never be handed to viewers.
+# Viewers play the transcoded ABR output served by the API at /streams/<streamId>/.
 
-# Log level (debug, info, warn, error)
 logLevel: info
 logDestinations: [stdout]
 
-# RTMP Ingest Configuration (OBS connects here)
+# RTMP ingest (OBS connects here, via the nginx gateway)
 rtmp: yes
 rtmpAddress: :1935
 
-# Playback protocols (for preview and validation)
+# Creator-only preview. Reading requires knowing the key-bearing path.
 hls: yes
 hlsAddress: :8888
 webrtc: yes
 webrtcAddress: :8889
 rtsp: no
 
-# External HTTP Authentication (MediaMTX v1.x+)
-# MediaMTX will POST stream metadata to SpawniX backend for verification.
+# Control API: polled by the SpawniX ingest monitor to detect OBS connect/disconnect.
+# Published on 127.0.0.1 only (see docker-compose.yml).
+api: yes
+apiAddress: :9997
+
+# Every publish/read is authorized by the SpawniX backend.
 authMethod: http
-authHTTPAddress: http://localhost:5002/api/v1/stream/auth
+authHTTPAddress: http://host.docker.internal:5002/api/v1/stream/auth
+# Control/metrics endpoints are not stream operations; protect them at the network layer instead.
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
 
-# Stream routing paths
 paths:
-  # Route any stream published to live/<stream_key>
-  ~^live/.*$:
+  # Stream keys: live/<stream_key>
+  ~^live/.+$:
 
-  # Fallback for other paths
   all_others:
