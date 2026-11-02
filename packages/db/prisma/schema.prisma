@@ -148,21 +148,34 @@ model Stream {
   streamCategory   StreamCategory @default(JUST_CHATTING)
   status           StreamStatus   @default(OFFLINE)
   categoryId       String?
-  category         Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  totalViews       Int             @default(0)
-  peakViewers      Int             @default(0)
+  category         Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  totalViews       Int            @default(0)
+  peakViewers      Int            @default(0)
   scheduledAt      DateTime?
   startedAt        DateTime?
   endedAt          DateTime?
-  durationSeconds  Int             @default(0)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  durationSeconds  Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  // ABR / Transcoding metadata
+  sourceWidth        Int?
+  sourceHeight       Int?
+  sourceFps          Float?
+  sourceVideoCodec   String?
+  sourceAudioCodec   String?
+  sourceBitrate      Int?
+  availableQualities String[] @default([])
+  transcodingStatus  String   @default("OFFLINE")
+  masterPlaylistUrl  String?
 
   tags         StreamTag[]
   sessions     StreamSession[]
   vods         Vod[]
   clips        Clip[]
   watchHistory WatchHistory[]
+  predictions  Prediction[]
+  watchParties WatchParty[]
 
   @@index([creatorProfileId, status])
   @@map("streams")
@@ -251,14 +264,19 @@ model Follow {
 }
 
 model ChatMessage {
-  id        String    @id @default(uuid())
-  roomId    String
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  message   String
-  isDeleted Boolean   @default(false)
-  deletedAt DateTime?
-  createdAt DateTime  @default(now())
+  id          String     @id @default(uuid())
+  roomId      String
+  // Live stream the message was sent during (null when the channel was offline). Enables per-stream analytics and chat replay.
+  streamId    String?
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message     String
+  type        String     @default("STANDARD") // STANDARD, SUPER_CHAT, SYSTEM, PREDICTION
+  superChatId String?
+  superChat   SuperChat? @relation(fields: [superChatId], references: [id], onDelete: SetNull)
+  isDeleted   Boolean    @default(false)
+  deletedAt   DateTime?
+  createdAt   DateTime   @default(now())
 
   @@index([roomId, createdAt])
   @@map("chat_messages")
