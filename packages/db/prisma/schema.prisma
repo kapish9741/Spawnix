@@ -54,31 +54,44 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  profile                 Profile?
-  creatorProfile          CreatorProfile?
-  following               Follow[]           @relation("UserFollowing")
-  followers               Follow[]           @relation("UserFollowers")
-  chatMessages            ChatMessage[]
-  moderatorActions        ModerationAction[] @relation("ModeratorActions")
-  targetedActions         ModerationAction[] @relation("TargetUserActions")
-  notifications           Notification[]
-  clipsCreated            Clip[]
-  watchHistory            WatchHistory[]
+  profile            Profile?
+  creatorProfile     CreatorProfile?
+  following          Follow[]           @relation("UserFollowing")
+  followers          Follow[]           @relation("UserFollowers")
+  chatMessages       ChatMessage[]
+  moderatorActions   ModerationAction[] @relation("ModeratorActions")
+  targetedActions    ModerationAction[] @relation("TargetUserActions")
+  channelModerators  ChannelModerator[] @relation("ChannelModeratorsOwned")
+  moderatesChannels  ChannelModerator[] @relation("ChannelModeratorOf")
+  chatRestrictions   ChatRestriction[]  @relation("ChatRestrictionTarget")
+  notifications      Notification[]
+  clipsCreated       Clip[]
+  watchHistory       WatchHistory[]
+  xpLogs             UserXpLog[]
+  pointTransactions  PointTransaction[]
+  predictionsCreated Prediction[]       @relation("CreatorPredictions")
+  predictionEntries  PredictionEntry[]
+  superChats         SuperChat[]
+  hostedParties      WatchParty[]       @relation("HostedParties")
+  partyMemberships   WatchPartyMember[] @relation("PartyMemberships")
 
   @@map("users")
 }
 
 model Profile {
-  id          String   @id @default(uuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  displayName String
-  bio         String?
-  avatarUrl   String?
-  bannerUrl   String?
-  socialLinks Json?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName   String
+  bio           String?
+  avatarUrl     String?
+  bannerUrl     String?
+  socialLinks   Json?
+  xp            Int      @default(0)
+  level         Int      @default(1)
+  virtualPoints Int      @default(5000)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@map("profiles")
 }
