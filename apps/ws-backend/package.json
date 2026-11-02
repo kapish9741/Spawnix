@@ -14,6 +14,7 @@
     "@repo/backend-common": "*",
     "@repo/common": "*",
     "@repo/db": "*",
+    "@repo/xp-engine": "*",
     "dotenv": "^16.4.5",
     "ioredis": "^6.0.0",
     "jose": "^6.2.12",
