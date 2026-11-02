@@ -34,3 +34,10 @@ yarn-error.log*
 *.sw?
 .vscode/
 .idea/
+
+# Turborepo
+.turbo/
+*.tsbuildinfo
+
+# Local stream recordings, VODs and clips
+apps/backend/data/
