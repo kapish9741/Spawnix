@@ -279,6 +279,7 @@ model ChatMessage {
   createdAt   DateTime   @default(now())
 
   @@index([roomId, createdAt])
+  @@index([streamId, createdAt])
   @@map("chat_messages")
 }
 
@@ -289,12 +290,45 @@ model ModerationAction {
   targetUserId    String
   targetUser      User     @relation("TargetUserActions", fields: [targetUserId], references: [id], onDelete: Cascade)
   streamId        String?
-  action          String
+  // Chat room the action applies to (e.g. channel:<creatorUserId>). Null for platform-wide actions.
+  roomId          String?
+  action          String // BAN, UNBAN, TIMEOUT, DELETE_MESSAGE, ADD_MODERATOR, REMOVE_MODERATOR
   reason          String?
   durationSeconds Int?
   createdAt       DateTime @default(now())
 
+  @@index([roomId, createdAt])
   @@map("moderation_actions")
+}
+
+// Users a channel owner has made moderators of their chat.
+model ChannelModerator {
+  id             String   @id @default(uuid())
+  channelOwnerId String
+  channelOwner   User     @relation("ChannelModeratorsOwned", fields: [channelOwnerId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation("ChannelModeratorOf", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@unique([channelOwnerId, userId])
+  @@index([userId])
+  @@map("channel_moderators")
+}
+
+// Active chat ban/timeout per room. ModerationAction is the audit log; this is what's enforced.
+model ChatRestriction {
+  id          String    @id @default(uuid())
+  roomId      String
+  userId      String
+  user        User      @relation("ChatRestrictionTarget", fields: [userId], references: [id], onDelete: Cascade)
+  type        String // BAN or TIMEOUT
+  expiresAt   DateTime? // null = permanent ban
+  reason      String?
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  @@unique([roomId, userId])
+  @@map("chat_restrictions")
 }
 
 model Notification {
