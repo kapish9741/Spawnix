@@ -556,3 +556,52 @@ model WatchParty {
   @@map("watch_parties")
 }
 
+model WatchPartyMember {
+  id       String     @id @default(uuid())
+  partyId  String
+  party    WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User       @relation("PartyMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  isMuted  Boolean    @default(true)
+  joinedAt DateTime   @default(now())
+  leftAt   DateTime?
+
+  @@unique([partyId, userId])
+  @@index([userId])
+  @@map("watch_party_members")
+}
+
+// -----------------------------------------------------------------------------
+//                         Multistream Destinations
+// -----------------------------------------------------------------------------
+
+enum DestinationPlatform {
+  YOUTUBE
+  TWITCH
+  KICK
+}
+
+model StreamDestination {
+  id                 String              @id @default(uuid())
+  creatorProfileId   String
+  creatorProfile     CreatorProfile      @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  platform           DestinationPlatform
+  // MANUAL_RTMP today; OAUTH once platform apps are registered.
+  connectionType     String              @default("MANUAL_RTMP")
+  ingestUrl          String
+  // AES-256-GCM, never returned to clients. Only the last 4 chars are exposed.
+  encryptedStreamKey String
+  keyLast4           String
+  enabled            Boolean             @default(false)
+  // Public channel name used for read-only unified chat (e.g. Twitch login).
+  chatChannel        String?
+  lastState          String              @default("READY")
+  lastError          String?
+  lastLiveAt         DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@unique([creatorProfileId, platform])
+  @@map("stream_destinations")
+}
+
