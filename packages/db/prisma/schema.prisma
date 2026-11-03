@@ -504,3 +504,55 @@ model PredictionEntry {
 //                                 Super Chat                                   
 // -----------------------------------------------------------------------------
 
+model SuperChat {
+  id        String   @id @default(uuid())
+  roomId    String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  currency  String   @default("PTS") // PTS = virtual points; older rows may be "INR" / "₹"
+  message   String
+  status    String   @default("PAID") // PAID = points charged; older rows: VERIFIED/UNVERIFIED (unpaid)
+  createdAt DateTime @default(now())
+
+  chatMessages ChatMessage[]
+
+  @@index([roomId, createdAt])
+  @@index([userId])
+  @@map("super_chats")
+}
+
+// -----------------------------------------------------------------------------
+//                              Watch Parties                                   
+// -----------------------------------------------------------------------------
+
+enum WatchPartyStatus {
+  ACTIVE
+  ENDED
+}
+
+model WatchParty {
+  id           String           @id @default(uuid())
+  name         String
+  description  String?
+  streamId     String?
+  stream       Stream?          @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  hostId       String
+  host         User             @relation("HostedParties", fields: [hostId], references: [id], onDelete: Cascade)
+  isPublic     Boolean          @default(true)
+  inviteCode   String           @unique @default(uuid())
+  maxMembers   Int              @default(10)
+  status       WatchPartyStatus @default(ACTIVE)
+  voiceEnabled Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  endedAt      DateTime?
+
+  members WatchPartyMember[]
+
+  @@index([hostId, status])
+  @@index([isPublic, status])
+  @@index([inviteCode])
+  @@map("watch_parties")
+}
+
