@@ -605,3 +605,18 @@ model StreamDestination {
   @@map("stream_destinations")
 }
 
+// -----------------------------------------------------------------------------
+//                       XP write-behind (Redis -> Postgres)
+// -----------------------------------------------------------------------------
+
+/// One row per applied XP flush batch. Inserting it in the same transaction as the
+/// XP updates makes each batch apply exactly once, even if the flusher crashes and retries.
+model XpFlushBatch {
+  id        String   @id
+  users     Int
+  totalXp   Int
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("xp_flush_batches")
+}
