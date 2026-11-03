@@ -400,3 +400,51 @@ model WatchHistory {
   @@index([userId, lastWatchedAt])
   @@map("watch_history")
 }
+
+enum XpAction {
+  WATCH_TIME
+  CHAT_MESSAGE
+  BONUS
+}
+
+model UserXpLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  action    XpAction
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("user_xp_logs")
+}
+
+// -----------------------------------------------------------------------------
+//                         Virtual Points & Predictions                         
+// -----------------------------------------------------------------------------
+
+enum PointTransactionType {
+  INITIAL_GRANT
+  PREDICTION_STAKE
+  PREDICTION_WIN
+  PREDICTION_REFUND
+  SUPER_CHAT
+}
+
+model PointTransaction {
+  id           String               @id @default(uuid())
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount       Int // Negative for stakes (-100), positive for wins (+200)
+  type         PointTransactionType
+  referenceId  String? // predictionId or entryId
+  balanceAfter Int
+  createdAt    DateTime             @default(now())
+
+  @@index([userId, createdAt])
+  @@index([referenceId])
+  @@map("point_transactions")
+}
+
