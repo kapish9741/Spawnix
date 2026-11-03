@@ -448,3 +448,59 @@ model PointTransaction {
   @@map("point_transactions")
 }
 
+enum PredictionStatus {
+  OPEN
+  LOCKED
+  RESOLVED
+  CANCELED
+}
+
+enum PredictionOption {
+  YES
+  NO
+}
+
+model Prediction {
+  id             String            @id @default(uuid())
+  streamId       String
+  stream         Stream            @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  creatorId      String
+  creator        User              @relation("CreatorPredictions", fields: [creatorId], references: [id], onDelete: Cascade)
+  question       String
+  status         PredictionStatus  @default(OPEN)
+  winningOption  PredictionOption?
+  totalYesPoints Int               @default(0)
+  totalNoPoints  Int               @default(0)
+  totalEntries   Int               @default(0)
+  createdAt      DateTime          @default(now())
+  lockedAt       DateTime?
+  resolvedAt     DateTime?
+
+  entries PredictionEntry[]
+
+  @@index([streamId, status])
+  @@index([creatorId])
+  @@map("predictions")
+}
+
+model PredictionEntry {
+  id           String           @id @default(uuid())
+  predictionId String
+  prediction   Prediction       @relation(fields: [predictionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option       PredictionOption
+  stake        Int
+  payout       Int? // Payout = stake * 2 for winners, 0 for losers
+  createdAt    DateTime         @default(now())
+
+  @@unique([predictionId, userId])
+  @@index([predictionId, option])
+  @@index([userId])
+  @@map("prediction_entries")
+}
+
+// -----------------------------------------------------------------------------
+//                                 Super Chat                                   
+// -----------------------------------------------------------------------------
+
