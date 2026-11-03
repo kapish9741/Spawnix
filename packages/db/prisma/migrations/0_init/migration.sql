@@ -91,3 +91,64 @@ CREATE TABLE "stream_keys" (
     CONSTRAINT "stream_keys_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "streams" (
+    "id" TEXT NOT NULL,
+    "creatorProfileId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "thumbnailUrl" TEXT,
+    "streamCategory" "StreamCategory" NOT NULL DEFAULT 'JUST_CHATTING',
+    "status" "StreamStatus" NOT NULL DEFAULT 'OFFLINE',
+    "categoryId" TEXT,
+    "totalViews" INTEGER NOT NULL DEFAULT 0,
+    "peakViewers" INTEGER NOT NULL DEFAULT 0,
+    "scheduledAt" TIMESTAMP(3),
+    "startedAt" TIMESTAMP(3),
+    "endedAt" TIMESTAMP(3),
+    "durationSeconds" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "sourceWidth" INTEGER,
+    "sourceHeight" INTEGER,
+    "sourceFps" DOUBLE PRECISION,
+    "sourceVideoCodec" TEXT,
+    "sourceAudioCodec" TEXT,
+    "sourceBitrate" INTEGER,
+    "availableQualities" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "transcodingStatus" TEXT NOT NULL DEFAULT 'OFFLINE',
+    "masterPlaylistUrl" TEXT,
+
+    CONSTRAINT "streams_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "stream_sessions" (
+    "id" TEXT NOT NULL,
+    "streamId" TEXT NOT NULL,
+    "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "endedAt" TIMESTAMP(3),
+    "peakViewers" INTEGER NOT NULL DEFAULT 0,
+    "averageViewers" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "durationSeconds" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "stream_sessions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "categories" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "description" TEXT,
+    "iconUrl" TEXT,
+    "coverUrl" TEXT,
+    "isGame" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "categories_pkey" PRIMARY KEY ("id")
+);
+
