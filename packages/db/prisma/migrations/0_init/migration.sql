@@ -258,3 +258,47 @@ CREATE TABLE "vods" (
     CONSTRAINT "vods_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "clips" (
+    "id" TEXT NOT NULL,
+    "streamId" TEXT,
+    "creatorProfileId" TEXT NOT NULL,
+    "creatorUserId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "startTime" DOUBLE PRECISION NOT NULL,
+    "endTime" DOUBLE PRECISION NOT NULL,
+    "duration" DOUBLE PRECISION NOT NULL,
+    "storageKey" TEXT NOT NULL,
+    "thumbnailKey" TEXT,
+    "views" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "clips_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "watch_history" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "streamId" TEXT NOT NULL,
+    "watchDurationSeconds" INTEGER NOT NULL DEFAULT 0,
+    "lastWatchedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "watch_history_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "user_xp_logs" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "action" "XpAction" NOT NULL,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "user_xp_logs_pkey" PRIMARY KEY ("id")
+);
+
