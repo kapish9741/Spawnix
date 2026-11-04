@@ -628,3 +628,18 @@ ALTER TABLE "prediction_entries" ADD CONSTRAINT "prediction_entries_userId_fkey"
 -- AddForeignKey
 ALTER TABLE "super_chats" ADD CONSTRAINT "super_chats_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- AddForeignKey
+ALTER TABLE "watch_parties" ADD CONSTRAINT "watch_parties_streamId_fkey" FOREIGN KEY ("streamId") REFERENCES "streams"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "watch_parties" ADD CONSTRAINT "watch_parties_hostId_fkey" FOREIGN KEY ("hostId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "watch_party_members" ADD CONSTRAINT "watch_party_members_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "watch_parties"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "watch_party_members" ADD CONSTRAINT "watch_party_members_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "stream_destinations" ADD CONSTRAINT "stream_destinations_creatorProfileId_fkey" FOREIGN KEY ("creatorProfileId") REFERENCES "creator_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
