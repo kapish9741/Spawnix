@@ -484,3 +484,39 @@ CREATE UNIQUE INDEX "watch_history_userId_streamId_key" ON "watch_history"("user
 -- CreateIndex
 CREATE INDEX "user_xp_logs_userId_createdAt_idx" ON "user_xp_logs"("userId", "createdAt");
 
+-- CreateIndex
+CREATE INDEX "user_xp_logs_action_createdAt_idx" ON "user_xp_logs"("action", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "point_transactions_userId_createdAt_idx" ON "point_transactions"("userId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "point_transactions_referenceId_idx" ON "point_transactions"("referenceId");
+
+-- CreateIndex
+CREATE INDEX "predictions_streamId_status_idx" ON "predictions"("streamId", "status");
+
+-- CreateIndex
+CREATE INDEX "predictions_creatorId_idx" ON "predictions"("creatorId");
+
+-- CreateIndex
+CREATE INDEX "prediction_entries_predictionId_option_idx" ON "prediction_entries"("predictionId", "option");
+
+-- CreateIndex
+CREATE INDEX "prediction_entries_userId_idx" ON "prediction_entries"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "prediction_entries_predictionId_userId_key" ON "prediction_entries"("predictionId", "userId");
+
+-- CreateIndex
+CREATE INDEX "super_chats_roomId_createdAt_idx" ON "super_chats"("roomId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "super_chats_userId_idx" ON "super_chats"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "watch_parties_inviteCode_key" ON "watch_parties"("inviteCode");
+
+-- CreateIndex
+CREATE INDEX "watch_parties_hostId_status_idx" ON "watch_parties"("hostId", "status");
+
