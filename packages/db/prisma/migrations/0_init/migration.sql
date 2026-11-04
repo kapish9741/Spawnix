@@ -360,3 +360,54 @@ CREATE TABLE "super_chats" (
     CONSTRAINT "super_chats_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "watch_parties" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "description" TEXT,
+    "streamId" TEXT,
+    "hostId" TEXT NOT NULL,
+    "isPublic" BOOLEAN NOT NULL DEFAULT true,
+    "inviteCode" TEXT NOT NULL,
+    "maxMembers" INTEGER NOT NULL DEFAULT 10,
+    "status" "WatchPartyStatus" NOT NULL DEFAULT 'ACTIVE',
+    "voiceEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "endedAt" TIMESTAMP(3),
+
+    CONSTRAINT "watch_parties_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "watch_party_members" (
+    "id" TEXT NOT NULL,
+    "partyId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "isMuted" BOOLEAN NOT NULL DEFAULT true,
+    "joinedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "leftAt" TIMESTAMP(3),
+
+    CONSTRAINT "watch_party_members_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "stream_destinations" (
+    "id" TEXT NOT NULL,
+    "creatorProfileId" TEXT NOT NULL,
+    "platform" "DestinationPlatform" NOT NULL,
+    "connectionType" TEXT NOT NULL DEFAULT 'MANUAL_RTMP',
+    "ingestUrl" TEXT NOT NULL,
+    "encryptedStreamKey" TEXT NOT NULL,
+    "keyLast4" TEXT NOT NULL,
+    "enabled" BOOLEAN NOT NULL DEFAULT false,
+    "chatChannel" TEXT,
+    "lastState" TEXT NOT NULL DEFAULT 'READY',
+    "lastError" TEXT,
+    "lastLiveAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "stream_destinations_pkey" PRIMARY KEY ("id")
+);
+
