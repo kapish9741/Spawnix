@@ -302,3 +302,61 @@ CREATE TABLE "user_xp_logs" (
     CONSTRAINT "user_xp_logs_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "point_transactions" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "type" "PointTransactionType" NOT NULL,
+    "referenceId" TEXT,
+    "balanceAfter" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "point_transactions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "predictions" (
+    "id" TEXT NOT NULL,
+    "streamId" TEXT NOT NULL,
+    "creatorId" TEXT NOT NULL,
+    "question" TEXT NOT NULL,
+    "status" "PredictionStatus" NOT NULL DEFAULT 'OPEN',
+    "winningOption" "PredictionOption",
+    "totalYesPoints" INTEGER NOT NULL DEFAULT 0,
+    "totalNoPoints" INTEGER NOT NULL DEFAULT 0,
+    "totalEntries" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "lockedAt" TIMESTAMP(3),
+    "resolvedAt" TIMESTAMP(3),
+
+    CONSTRAINT "predictions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "prediction_entries" (
+    "id" TEXT NOT NULL,
+    "predictionId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "option" "PredictionOption" NOT NULL,
+    "stake" INTEGER NOT NULL,
+    "payout" INTEGER,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "prediction_entries_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "super_chats" (
+    "id" TEXT NOT NULL,
+    "roomId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "currency" TEXT NOT NULL DEFAULT 'INR',
+    "message" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'VERIFIED',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "super_chats_pkey" PRIMARY KEY ("id")
+);
+
