@@ -448,3 +448,39 @@ CREATE INDEX "stream_keys_keyHash_isRevoked_idx" ON "stream_keys"("keyHash", "is
 -- CreateIndex
 CREATE INDEX "streams_creatorProfileId_status_idx" ON "streams"("creatorProfileId", "status");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "categories_name_key" ON "categories"("name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "categories_slug_key" ON "categories"("slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "tags_name_key" ON "tags"("name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "tags_slug_key" ON "tags"("slug");
+
+-- CreateIndex
+CREATE INDEX "scheduled_streams_creatorProfileId_scheduledAt_idx" ON "scheduled_streams"("creatorProfileId", "scheduledAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "follows_followerId_creatorId_key" ON "follows"("followerId", "creatorId");
+
+-- CreateIndex
+CREATE INDEX "chat_messages_roomId_createdAt_idx" ON "chat_messages"("roomId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "chat_messages_streamId_createdAt_idx" ON "chat_messages"("streamId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "notifications_userId_read_idx" ON "notifications"("userId", "read");
+
+-- CreateIndex
+CREATE INDEX "watch_history_userId_lastWatchedAt_idx" ON "watch_history"("userId", "lastWatchedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "watch_history_userId_streamId_key" ON "watch_history"("userId", "streamId");
+
+-- CreateIndex
+CREATE INDEX "user_xp_logs_userId_createdAt_idx" ON "user_xp_logs"("userId", "createdAt");
+
