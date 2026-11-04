@@ -520,3 +520,39 @@ CREATE UNIQUE INDEX "watch_parties_inviteCode_key" ON "watch_parties"("inviteCod
 -- CreateIndex
 CREATE INDEX "watch_parties_hostId_status_idx" ON "watch_parties"("hostId", "status");
 
+-- CreateIndex
+CREATE INDEX "watch_parties_isPublic_status_idx" ON "watch_parties"("isPublic", "status");
+
+-- CreateIndex
+CREATE INDEX "watch_parties_inviteCode_idx" ON "watch_parties"("inviteCode");
+
+-- CreateIndex
+CREATE INDEX "watch_party_members_userId_idx" ON "watch_party_members"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "watch_party_members_partyId_userId_key" ON "watch_party_members"("partyId", "userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "stream_destinations_creatorProfileId_platform_key" ON "stream_destinations"("creatorProfileId", "platform");
+
+-- CreateIndex
+CREATE INDEX "xp_flush_batches_createdAt_idx" ON "xp_flush_batches"("createdAt");
+
+-- AddForeignKey
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "creator_profiles" ADD CONSTRAINT "creator_profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "stream_keys" ADD CONSTRAINT "stream_keys_creatorProfileId_fkey" FOREIGN KEY ("creatorProfileId") REFERENCES "creator_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "streams" ADD CONSTRAINT "streams_creatorProfileId_fkey" FOREIGN KEY ("creatorProfileId") REFERENCES "creator_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "streams" ADD CONSTRAINT "streams_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "categories"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "stream_sessions" ADD CONSTRAINT "stream_sessions_streamId_fkey" FOREIGN KEY ("streamId") REFERENCES "streams"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
