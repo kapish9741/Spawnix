@@ -411,3 +411,40 @@ CREATE TABLE "stream_destinations" (
     CONSTRAINT "stream_destinations_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "xp_flush_batches" (
+    "id" TEXT NOT NULL,
+    "users" INTEGER NOT NULL,
+    "totalXp" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "xp_flush_batches_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "users_username_key" ON "users"("username");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "profiles_userId_key" ON "profiles"("userId");
+
+-- CreateIndex
+CREATE INDEX "profiles_xp_idx" ON "profiles"("xp" DESC);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "creator_profiles_userId_key" ON "creator_profiles"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "stream_keys_keyHash_key" ON "stream_keys"("keyHash");
+
+-- CreateIndex
+CREATE INDEX "stream_keys_creatorProfileId_isRevoked_idx" ON "stream_keys"("creatorProfileId", "isRevoked");
+
+-- CreateIndex
+CREATE INDEX "stream_keys_keyHash_isRevoked_idx" ON "stream_keys"("keyHash", "isRevoked");
+
+-- CreateIndex
+CREATE INDEX "streams_creatorProfileId_status_idx" ON "streams"("creatorProfileId", "status");
+
