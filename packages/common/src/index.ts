@@ -163,3 +163,64 @@ export function calculateLevelProgress(xp: number): UserLevelProgress {
   };
 }
 
+/* -------------------------------------------------------------------------- */
+/*                         Virtual Points & Predictions                       */
+/* -------------------------------------------------------------------------- */
+
+export type PredictionStatus = "OPEN" | "LOCKED" | "RESOLVED" | "CANCELED";
+export type PredictionOption = "YES" | "NO";
+
+export interface PredictionEntryDto {
+  id: string;
+  predictionId: string;
+  userId: string;
+  option: PredictionOption;
+  stake: number;
+  payout?: number | null;
+  createdAt: string;
+}
+
+export interface PredictionDto {
+  id: string;
+  streamId: string;
+  creatorId: string;
+  question: string;
+  status: PredictionStatus;
+  winningOption?: PredictionOption | null;
+  totalYesPoints: number;
+  totalNoPoints: number;
+  totalEntries: number;
+  createdAt: string;
+  lockedAt?: string | null;
+  resolvedAt?: string | null;
+  userEntry?: PredictionEntryDto | null;
+}
+
+export interface PointTransactionDto {
+  id: string;
+  userId: string;
+  amount: number;
+  type: "INITIAL_GRANT" | "PREDICTION_STAKE" | "PREDICTION_WIN" | "PREDICTION_REFUND";
+  referenceId?: string | null;
+  balanceAfter: number;
+  createdAt: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                 Super Chat                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface SuperChatDto {
+  id: string;
+  roomId: string;
+  userId: string;
+  username: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+  userLevel?: number;
+  amount: number;
+  currency: string;
+  message: string;
+  createdAt: string | number;
+}
+
