@@ -20,6 +20,9 @@ export interface UserProfile {
   avatarUrl?: string | null;
   bannerUrl?: string | null;
   bio?: string | null;
+  xp?: number;
+  level?: number;
+  virtualPoints?: number;
   createdAt?: Date | string;
 }
 
@@ -65,3 +68,51 @@ export interface DomainEvent<T = unknown> {
 export function formatUserDisplayName(name?: string | null): string {
   return name && name.trim() ? name.trim() : "Anonymous User";
 }
+
+/* -------------------------------------------------------------------------- */
+/*                         User Level & XP Progression                        */
+/* -------------------------------------------------------------------------- */
+
+export const XP_PER_WATCH_HEARTBEAT = 10; // Earned every 30 seconds of stream watching (20 XP / min)
+export const XP_PER_CHAT_MESSAGE = 5;      // Earned per active chat message
+export const CHAT_XP_COOLDOWN_SECONDS = 15; // Minimum seconds between granting chat XP to prevent spam
+
+export interface UserLevelProgress {
+  currentLevel: number;
+  nextLevel: number;
+  currentXp: number;
+  currentLevelXp: number;
+  nextLevelXp: number;
+  xpInCurrentLevel: number;
+  xpNeededForNextLevel: number;
+  progressPercentage: number;
+  title: string;
+}
+
+/**
+ * Total cumulative XP required to reach a given level L.
+ * Formula: 50 * (L - 1)^2 + 50 * (L - 1)
+ * L=1: 0 XP
+ * L=2: 100 XP
+ * L=3: 300 XP
+ * L=4: 600 XP
+ * L=5: 1000 XP
+ * L=10: 4950 XP
+ */
+export function calculateXpForLevel(level: number): number {
+  const l = Math.max(1, Math.floor(level));
+  if (l === 1) return 0;
+  return 50 * (l - 1) * (l - 1) + 50 * (l - 1);
+}
+
+/**
+ * Calculates current level from total accumulated XP.
+ * Derived from the inverse of 50(L-1)^2 + 50(L-1) = XP.
+ */
+export function calculateLevelFromXp(xp: number): number {
+  const validXp = Math.max(0, Math.floor(xp || 0));
+  if (validXp < 100) return 1;
+  const level = Math.floor((Math.sqrt(1 + 0.08 * validXp) - 1) / 2) + 1;
+  return Math.max(1, level);
+}
+
