@@ -38,3 +38,18 @@ CREATE INDEX "channel_moderators_userId_idx" ON "channel_moderators"("userId");
 -- CreateIndex
 CREATE UNIQUE INDEX "channel_moderators_channelOwnerId_userId_key" ON "channel_moderators"("channelOwnerId", "userId");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "chat_restrictions_roomId_userId_key" ON "chat_restrictions"("roomId", "userId");
+
+-- CreateIndex
+CREATE INDEX "moderation_actions_roomId_createdAt_idx" ON "moderation_actions"("roomId", "createdAt");
+
+-- AddForeignKey
+ALTER TABLE "channel_moderators" ADD CONSTRAINT "channel_moderators_channelOwnerId_fkey" FOREIGN KEY ("channelOwnerId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "channel_moderators" ADD CONSTRAINT "channel_moderators_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "chat_restrictions" ADD CONSTRAINT "chat_restrictions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
