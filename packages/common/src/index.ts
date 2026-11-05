@@ -276,3 +276,49 @@ export interface WatchPartyStreamDto {
   availableQualities?: string[];
 }
 
+export interface WatchPartyDto {
+  id: string;
+  name: string;
+  description?: string | null;
+  streamId?: string | null;
+  stream?: WatchPartyStreamDto | null;
+  hostId: string;
+  hostUsername: string;
+  hostDisplayName: string;
+  hostAvatarUrl?: string | null;
+  isPublic: boolean;
+  inviteCode: string;
+  maxMembers: number;
+  voiceEnabled: boolean;
+  status: string;
+  memberCount: number;
+  members: WatchPartyMemberDto[];
+  createdAt: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                 Adaptive Bitrate Streaming (ABR) & Transcoding             */
+/* -------------------------------------------------------------------------- */
+
+export type TranscodingStatus =
+  | "OFFLINE"
+  | "STARTING"
+  | "RUNNING"
+  | "READY"
+  | "STOPPING"
+  | "STOPPED"
+  | "FAILED";
+
+export interface StreamQualityProfile {
+  name: "1080p" | "720p" | "480p" | "360p";
+  width: number;
+  height: number;
+  videoBitrate: string;      // e.g. "6000k"
+  audioBitrate: string;      // e.g. "160k"
+  bandwidth: number;         // in bps, e.g. 6000000
+  maxrate: string;           // e.g. "6000k"
+  bufsize: string;           // e.g. "12000k"
+  fps: number;               // target fps, e.g. 60 or 30
+  codecs: string;            // e.g. "avc1.64002a,mp4a.40.2"
+}
+
