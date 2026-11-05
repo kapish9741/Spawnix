@@ -322,3 +322,58 @@ export interface StreamQualityProfile {
   codecs: string;            // e.g. "avc1.64002a,mp4a.40.2"
 }
 
+/**
+ * Centralized, production-grade Bitrate Ladder configuration.
+ * All transcoding resolution variants, bitrates, and HLS parameters are defined here.
+ */
+export const STREAM_PROFILES: readonly StreamQualityProfile[] = [
+  {
+    name: "1080p",
+    width: 1920,
+    height: 1080,
+    videoBitrate: "6000k",
+    audioBitrate: "160k",
+    bandwidth: 6000000,
+    maxrate: "6000k",
+    bufsize: "12000k",
+    fps: 60,
+    codecs: 'avc1.64002a,mp4a.40.2',
+  },
+  {
+    name: "720p",
+    width: 1280,
+    height: 720,
+    videoBitrate: "3000k",
+    audioBitrate: "128k",
+    bandwidth: 3000000,
+    maxrate: "3000k",
+    bufsize: "6000k",
+    fps: 60,
+    codecs: 'avc1.4d401f,mp4a.40.2',
+  },
+  {
+    name: "480p",
+    width: 854,
+    height: 480,
+    videoBitrate: "1500k",
+    audioBitrate: "128k",
+    bandwidth: 1500000,
+    maxrate: "1500k",
+    bufsize: "3000k",
+    fps: 30,
+    codecs: 'avc1.4d401f,mp4a.40.2',
+  },
+  {
+    name: "360p",
+    width: 640,
+    height: 360,
+    videoBitrate: "800k",
+    audioBitrate: "96k",
+    bandwidth: 800000,
+    maxrate: "800k",
+    bufsize: "1600k",
+    fps: 30,
+    codecs: 'avc1.4d401e,mp4a.40.2',
+  },
+] as const;
+
