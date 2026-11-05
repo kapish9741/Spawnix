@@ -224,3 +224,55 @@ export interface SuperChatDto {
   createdAt: string | number;
 }
 
+/* -------------------------------------------------------------------------- */
+/*                           Leaderboard Pagination                           */
+/* -------------------------------------------------------------------------- */
+
+export interface LeaderboardEntryDto {
+  rank: number;
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  level: number;
+  xp: number;
+  title: string;
+}
+
+export interface PaginatedLeaderboardResponse {
+  users: LeaderboardEntryDto[];
+  nextCursor?: string | null;
+  hasMore: boolean;
+  top3: LeaderboardEntryDto[];
+  totalUsers?: number;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Watch Parties                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface WatchPartyMemberDto {
+  id: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  level: number;
+  isMuted: boolean;
+  joinedAt: string;
+}
+
+export interface WatchPartyStreamDto {
+  id: string;
+  title: string;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  streamCategory?: string | null;
+  status: string;
+  totalViews?: number;
+  creatorName?: string;
+  hlsUrl?: string | null;
+  masterPlaylistUrl?: string | null;
+  availableQualities?: string[];
+}
+
