@@ -116,3 +116,50 @@ export function calculateLevelFromXp(xp: number): number {
   return Math.max(1, level);
 }
 
+/**
+ * Returns rank tier / title based on level.
+ */
+export function getLevelTitle(level: number): string {
+  const lvl = Math.max(1, Math.floor(level));
+  if (lvl >= 50) return "Grandmaster";
+  if (lvl >= 40) return "Legend";
+  if (lvl >= 30) return "Champion";
+  if (lvl >= 20) return "Elite";
+  if (lvl >= 15) return "Veteran";
+  if (lvl >= 10) return "Enthusiast";
+  if (lvl >= 5)  return "Regular";
+  if (lvl >= 3)  return "Active";
+  if (lvl >= 2)  return "Explorer";
+  return "Novice";
+}
+
+/**
+ * Computes full level progress metadata for display in UI.
+ */
+export function calculateLevelProgress(xp: number): UserLevelProgress {
+  const validXp = Math.max(0, Math.floor(xp || 0));
+  const currentLevel = calculateLevelFromXp(validXp);
+  const nextLevel = currentLevel + 1;
+  const currentLevelXp = calculateXpForLevel(currentLevel);
+  const nextLevelXp = calculateXpForLevel(nextLevel);
+
+  const xpInCurrentLevel = validXp - currentLevelXp;
+  const xpNeededForNextLevel = Math.max(1, nextLevelXp - currentLevelXp);
+  const progressPercentage = Math.min(
+    100,
+    Math.max(0, Math.round((xpInCurrentLevel / xpNeededForNextLevel) * 100))
+  );
+
+  return {
+    currentLevel,
+    nextLevel,
+    currentXp: validXp,
+    currentLevelXp,
+    nextLevelXp,
+    xpInCurrentLevel,
+    xpNeededForNextLevel,
+    progressPercentage,
+    title: getLevelTitle(currentLevel),
+  };
+}
+
