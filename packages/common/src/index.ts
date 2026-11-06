@@ -583,3 +583,58 @@ export const RESERVED_USERNAMES: readonly string[] = [
   "stream", "streams", "studio", "support", "videos", "vods", "watch-party", "ws",
 ];
 
+// -----------------------------------------------------------------------------
+//                     Live Studio (creator-only realtime)
+// -----------------------------------------------------------------------------
+
+/** Creator-only control-room channel: audio meters, destination status, external chat. */
+export const STUDIO_ROOM_PREFIX = "studio:";
+
+export function studioRoomId(creatorUserId: string): string {
+  return `${STUDIO_ROOM_PREFIX}${creatorUserId}`;
+}
+
+export function parseStudioRoomId(roomId: string): string | null {
+  if (!roomId.startsWith(STUDIO_ROOM_PREFIX)) return null;
+  const id = roomId.slice(STUDIO_ROOM_PREFIX.length);
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+/** Mixed-program audio levels measured from the ingest (dBFS; null = digital silence). */
+export interface StudioAudioLevelsPayload {
+  streamId: string;
+  source: "stream_output";
+  rmsDb: number | null;
+  peakDb: number | null;
+  measuredAt: number;
+}
+
+export interface StudioAudioMonitorStatusPayload {
+  streamId: string;
+  state: "STARTING" | "MONITORING" | "NO_AUDIO_TRACK" | "STOPPED" | "FAILED";
+  message?: string;
+}
+
+// -----------------------------------------------------------------------------
+//                         Multistream destinations
+// -----------------------------------------------------------------------------
+
+export type DestinationPlatform = "YOUTUBE" | "TWITCH" | "KICK";
+
+export const DESTINATION_PLATFORMS: readonly DestinationPlatform[] = ["YOUTUBE", "TWITCH", "KICK"];
+
+export interface DestinationPlatformInfo {
+  label: string;
+  /** Prefilled ingest server; creators may pick another server from the same platform. */
+  defaultIngestUrl: string;
+  /**
+   * Ingest hosts we will connect to for this platform. Outbound URLs are restricted to
+   * these so a destination can't be pointed at internal services (SSRF).
+   */
+  allowedHostSuffixes: readonly string[];
+  /** Where the creator finds their key today (manual configuration path). */
+  keyHelpUrl: string;
+  /** Read-only unified chat support in this build, and what is missing if not. */
+  chat: { supported: boolean; requires?: string };
+}
+
