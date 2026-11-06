@@ -638,3 +638,50 @@ export interface DestinationPlatformInfo {
   chat: { supported: boolean; requires?: string };
 }
 
+export const DESTINATION_PLATFORM_INFO: Record<DestinationPlatform, DestinationPlatformInfo> = {
+  YOUTUBE: {
+    label: "YouTube Live",
+    defaultIngestUrl: "rtmps://a.rtmps.youtube.com/live2",
+    allowedHostSuffixes: ["a.rtmp.youtube.com", "a.rtmps.youtube.com", "b.rtmp.youtube.com", "b.rtmps.youtube.com"],
+    keyHelpUrl: "https://studio.youtube.com",
+    chat: { supported: false, requires: "Google OAuth app (YouTube Data API liveChatMessages)" },
+  },
+  TWITCH: {
+    label: "Twitch",
+    defaultIngestUrl: "rtmp://live.twitch.tv/app",
+    allowedHostSuffixes: ["live.twitch.tv", ".contribute.live-video.net"],
+    keyHelpUrl: "https://dashboard.twitch.tv/settings/stream",
+    chat: { supported: true },
+  },
+  KICK: {
+    label: "Kick",
+    defaultIngestUrl: "rtmps://fa723fc1b171.global-contribute.live-video.net/app",
+    allowedHostSuffixes: [".global-contribute.live-video.net"],
+    keyHelpUrl: "https://dashboard.kick.com",
+    chat: { supported: false, requires: "Kick OAuth app + public HTTPS webhook (chat.message.sent)" },
+  },
+};
+
+/** Stream keys are opaque tokens; restrict to a conservative charset and length. */
+export const DESTINATION_STREAM_KEY_PATTERN = /^[A-Za-z0-9_-]{8,200}$/;
+
+/** Returns null if the ingest URL is acceptable for the platform, otherwise a reason. */
+export function validateDestinationIngestUrl(platform: DestinationPlatform, raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return "Ingest URL is not a valid URL";
+  }
+  if (url.protocol !== "rtmp:" && url.protocol !== "rtmps:") return "Ingest URL must start with rtmp:// or rtmps://";
+  if (url.username || url.password) return "Ingest URL must not contain credentials";
+  if (url.search || url.hash) return "Put the stream key in the stream key field, not in the URL";
+  const host = url.hostname.toLowerCase();
+  const allowed = DESTINATION_PLATFORM_INFO[platform].allowedHostSuffixes.some((s) =>
+    s.startsWith(".") ? host.endsWith(s) && host.length > s.length : host === s
+  );
+  if (!allowed) return `That server isn't a known ${DESTINATION_PLATFORM_INFO[platform].label} ingest server`;
+  if (!/^\/[A-Za-z0-9_\-/]*$/.test(url.pathname)) return "Ingest URL path contains unsupported characters";
+  return null;
+}
+
