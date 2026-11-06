@@ -498,3 +498,52 @@ export interface TranscodingEventPayload {
 /** Chat/presence room for a creator's channel. Keyed by creator user id so it survives username changes. */
 export const CHANNEL_ROOM_PREFIX = "channel:";
 
+export function channelRoomId(creatorUserId: string): string {
+  return `${CHANNEL_ROOM_PREFIX}${creatorUserId}`;
+}
+
+export function parseChannelRoomId(roomId: string): string | null {
+  if (!roomId.startsWith(CHANNEL_ROOM_PREFIX)) return null;
+  const id = roomId.slice(CHANNEL_ROOM_PREFIX.length);
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+/** Redis channel for platform domain events (STREAM_STARTED, USER_FOLLOWED, ...). */
+export const DOMAIN_EVENTS_CHANNEL = "spawnix:domain-events";
+
+export type StreamLifecycleEventType = "STREAM_STARTED" | "STREAM_ENDED";
+
+export interface StreamLifecycleEventPayload {
+  streamId: string;
+  creatorUserId: string;
+  username: string;
+  title: string;
+  startedAt?: string;
+  endedAt?: string;
+  durationSeconds?: number;
+}
+
+export interface ChannelCreatorDto {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  bio?: string | null;
+}
+
+export interface ChannelLiveStreamDto {
+  id: string;
+  title: string;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  streamCategory: string;
+  status: StreamStatus;
+  startedAt?: string | null;
+  viewerCount: number;
+  /** Transcoded ABR playlist. Never contains the creator's stream key. */
+  playbackUrl: string | null;
+  transcodingStatus: string;
+  availableQualities: string[];
+}
+
