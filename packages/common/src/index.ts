@@ -778,3 +778,45 @@ export interface UnifiedChatDeletionPayload {
   username?: string;
 }
 
+// -----------------------------------------------------------------------------
+//                           Creator filters & effects
+// -----------------------------------------------------------------------------
+
+export type EffectPresetId = "natural" | "vivid" | "cinematic" | "warm" | "cool" | "grayscale" | "sepia" | "custom";
+
+/** All adjustments are integers in [-100, 100]; 0 = unchanged. */
+export interface EffectSettings {
+  enabled: boolean;
+  preset: EffectPresetId;
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  /** Negative = cooler (blue), positive = warmer (amber). */
+  temperature: number;
+  sepia: boolean;
+}
+
+export const EFFECT_RANGE = { min: -100, max: 100 } as const;
+
+export const DEFAULT_EFFECT_SETTINGS: EffectSettings = {
+  enabled: false,
+  preset: "natural",
+  brightness: 0,
+  contrast: 0,
+  saturation: 0,
+  temperature: 0,
+  sepia: false,
+};
+
+type PresetValues = Omit<EffectSettings, "enabled" | "preset">;
+
+export const EFFECT_PRESETS: Record<Exclude<EffectPresetId, "custom">, { label: string; values: PresetValues }> = {
+  natural: { label: "Natural", values: { brightness: 0, contrast: 0, saturation: 0, temperature: 0, sepia: false } },
+  vivid: { label: "Vivid", values: { brightness: 0, contrast: 15, saturation: 35, temperature: 0, sepia: false } },
+  cinematic: { label: "Cinematic", values: { brightness: -5, contrast: 20, saturation: -15, temperature: -10, sepia: false } },
+  warm: { label: "Warm", values: { brightness: 0, contrast: 0, saturation: 5, temperature: 40, sepia: false } },
+  cool: { label: "Cool", values: { brightness: 0, contrast: 0, saturation: 0, temperature: -40, sepia: false } },
+  grayscale: { label: "Grayscale", values: { brightness: 0, contrast: 10, saturation: -100, temperature: 0, sepia: false } },
+  sepia: { label: "Sepia", values: { brightness: 0, contrast: 0, saturation: -100, temperature: 0, sepia: true } },
+};
+
