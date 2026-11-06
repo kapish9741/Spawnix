@@ -685,3 +685,47 @@ export function validateDestinationIngestUrl(platform: DestinationPlatform, raw:
   return null;
 }
 
+/**
+ * NOT_CONFIGURED: no key saved. READY: saved + enabled, waiting for a live broadcast.
+ * DISABLED: saved but toggled off. CONNECTING/LIVE/RECONNECTING/FAILED/STOPPED reflect the forwarder.
+ */
+export type DestinationState =
+  | "NOT_CONFIGURED"
+  | "DISABLED"
+  | "READY"
+  | "CONNECTING"
+  | "LIVE"
+  | "RECONNECTING"
+  | "FAILED"
+  | "STOPPED";
+
+export interface DestinationStatusPayload {
+  destinationId: string;
+  platform: DestinationPlatform;
+  state: DestinationState;
+  error?: string | null;
+  bitrateKbps?: number | null;
+  bytesSent?: number | null;
+  attempts?: number;
+  since?: string | null;
+}
+
+export interface StreamDestinationDto {
+  id: string | null;
+  platform: DestinationPlatform;
+  connectionType: "MANUAL_RTMP";
+  configured: boolean;
+  enabled: boolean;
+  ingestUrl: string | null;
+  keyLast4: string | null;
+  chatChannel: string | null;
+  status: DestinationStatusPayload;
+  updatedAt: string | null;
+}
+
+// -----------------------------------------------------------------------------
+//                              Unified chat
+// -----------------------------------------------------------------------------
+
+export type ChatPlatform = "spawnix" | "youtube" | "twitch" | "kick";
+
