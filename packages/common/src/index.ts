@@ -418,3 +418,40 @@ export function determineEligibleProfiles(
   return eligible;
 }
 
+export interface MasterPlaylistVariant {
+  profile: StreamQualityProfile;
+  relativeUri: string;
+}
+
+/**
+ * Builds a standard HLS master playlist (.m3u8) referencing all active quality variants.
+ */
+export function generateMasterPlaylist(
+  variants: MasterPlaylistVariant[],
+  customHeader?: string
+): string {
+  const lines: string[] = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:3",
+  ];
+
+  if (customHeader) {
+    lines.push(customHeader);
+  }
+
+  // Sort variants descending by bandwidth (highest quality first)
+  const sorted = [...variants].sort(
+    (a, b) => b.profile.bandwidth - a.profile.bandwidth
+  );
+
+  for (const v of sorted) {
+    const p = v.profile;
+    lines.push(
+      `#EXT-X-STREAM-INF:BANDWIDTH=${p.bandwidth},RESOLUTION=${p.width}x${p.height},FRAME-RATE=${p.fps.toFixed(3)},CODECS="${p.codecs}",NAME="${p.name}"`
+    );
+    lines.push(v.relativeUri);
+  }
+
+  return lines.join("\n") + "\n";
+}
+
