@@ -547,3 +547,39 @@ export interface ChannelLiveStreamDto {
   availableQualities: string[];
 }
 
+export interface ChannelDto {
+  creator: ChannelCreatorDto;
+  roomId: string;
+  isLive: boolean;
+  followerCount: number;
+  isFollowing: boolean;
+  /** The viewer is the owner, an appointed moderator, or platform staff. */
+  viewerCanModerate: boolean;
+  stream: ChannelLiveStreamDto | null;
+  lastStreamedAt?: string | null;
+}
+
+export interface LiveChannelSummaryDto {
+  creator: ChannelCreatorDto;
+  roomId: string;
+  stream: ChannelLiveStreamDto;
+}
+
+/**
+ * Cross-node presence: each WS node keeps a Redis sorted set per room
+ * (member = node-scoped connection id, score = last heartbeat ms).
+ * Entries older than PRESENCE_TTL_MS are stale (node crashed / missed heartbeats).
+ */
+export const PRESENCE_TTL_MS = 90_000;
+
+export function presenceKey(roomId: string): string {
+  return `spawnix:presence:${roomId}`;
+}
+
+/** Top-level web routes; a channel at /<username> must not collide with these. */
+export const RESERVED_USERNAMES: readonly string[] = [
+  "admin", "api", "auth", "browse", "categories", "clips", "dashboard", "directory", "following",
+  "help", "leaderboard", "login", "logout", "profile", "search", "settings", "signup", "spawnix",
+  "stream", "streams", "studio", "support", "videos", "vods", "watch-party", "ws",
+];
+
