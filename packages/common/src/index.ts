@@ -455,3 +455,46 @@ export function generateMasterPlaylist(
   return lines.join("\n") + "\n";
 }
 
+/**
+ * Parses an HLS master playlist string to extract the available profile names.
+ */
+export function parseMasterPlaylistQualities(playlistContent: string): string[] {
+  const qualities: string[] = [];
+  const lines = playlistContent.split("\n");
+  for (const line of lines) {
+    const match = line.match(/NAME="([^"]+)"/);
+    if (match && match[1]) {
+      qualities.push(match[1]);
+    } else {
+      const resMatch = line.match(/RESOLUTION=(\d+)x(\d+)/);
+      if (resMatch && resMatch[2]) {
+        const height = parseInt(resMatch[2], 10);
+        if (height >= 1080) qualities.push("1080p");
+        else if (height >= 720) qualities.push("720p");
+        else if (height >= 480) qualities.push("480p");
+        else if (height >= 360) qualities.push("360p");
+      }
+    }
+  }
+  return Array.from(new Set(qualities));
+}
+
+export interface TranscodingEventPayload {
+  streamId: string;
+  status: TranscodingStatus;
+  availableQualities: string[];
+  masterPlaylistUrl?: string;
+  sourceWidth?: number;
+  sourceHeight?: number;
+  sourceFps?: number;
+  timestamp: number;
+}
+
+
+// -----------------------------------------------------------------------------
+//                         Channels & Stream Lifecycle
+// -----------------------------------------------------------------------------
+
+/** Chat/presence room for a creator's channel. Keyed by creator user id so it survives username changes. */
+export const CHANNEL_ROOM_PREFIX = "channel:";
+
