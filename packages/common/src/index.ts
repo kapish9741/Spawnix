@@ -729,3 +729,52 @@ export interface StreamDestinationDto {
 
 export type ChatPlatform = "spawnix" | "youtube" | "twitch" | "kick";
 
+export interface UnifiedChatEmote {
+  id: string;
+  name: string;
+  url: string;
+  /** Inclusive code-point ranges in `text` replaced by this emote. */
+  ranges: Array<[number, number]>;
+}
+
+export interface UnifiedChatBadge {
+  id: string;
+  label: string;
+}
+
+/** Normalized chat message from any platform, as delivered to the Live Studio. */
+export interface UnifiedChatMessage {
+  /** Internal id: `${platform}:${platformMessageId}`, stable across redelivery (dedupe key). */
+  id: string;
+  platform: ChatPlatform;
+  platformMessageId: string;
+  streamId: string;
+  channel: string;
+  username: string;
+  displayName: string;
+  text: string;
+  timestamp: string;
+  badges: UnifiedChatBadge[];
+  emotes: UnifiedChatEmote[];
+  isSystem?: boolean;
+  metadata?: Record<string, string | number | boolean | null>;
+}
+
+export type ChatSourceState = "CONNECTING" | "CONNECTED" | "RECONNECTING" | "DISCONNECTED" | "FAILED" | "UNSUPPORTED";
+
+export interface ChatSourceStatusPayload {
+  streamId: string;
+  platform: ChatPlatform;
+  channel: string;
+  state: ChatSourceState;
+  message?: string;
+  attempts?: number;
+}
+
+export interface UnifiedChatDeletionPayload {
+  platform: ChatPlatform;
+  /** Ids (UnifiedChatMessage.id) to remove, or all messages from a user when `username` is set. */
+  ids?: string[];
+  username?: string;
+}
+
