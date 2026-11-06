@@ -377,3 +377,44 @@ export const STREAM_PROFILES: readonly StreamQualityProfile[] = [
   },
 ] as const;
 
+export interface SourceStreamInfo {
+  width: number;
+  height: number;
+  fps: number;
+  videoCodec: string;
+  audioCodec?: string;
+  bitrate?: number;
+}
+
+/**
+ * Dynamically determines which quality profiles can be generated from the incoming stream.
+ * CRITICAL RULE: Never upscale a stream (e.g. 720p input must NEVER produce a 1080p variant).
+ */
+export function determineEligibleProfiles(
+  sourceWidth: number,
+  sourceHeight: number,
+  sourceFps = 60
+): StreamQualityProfile[] {
+  // Edge case: if probe returned 0 or invalid dimensions, default to all profiles
+  if (sourceWidth <= 0 || sourceHeight <= 0) {
+    return [...STREAM_PROFILES];
+  }
+
+  // Filter out any profiles whose width or height strictly exceeds the source dimensions
+  const eligible = STREAM_PROFILES.filter((profile) => {
+    return profile.width <= sourceWidth && profile.height <= sourceHeight;
+  }).map((profile) => ({
+    ...profile,
+    // Preserve source fps if source fps is lower than profile target
+    fps: Math.min(profile.fps, sourceFps > 0 ? sourceFps : profile.fps),
+  }));
+
+  // If source stream resolution is lower than 360p, retain at least the lowest profile scaled
+  if (eligible.length === 0) {
+    const lowest = STREAM_PROFILES[STREAM_PROFILES.length - 1];
+    return [{ ...lowest, width: sourceWidth, height: sourceHeight }];
+  }
+
+  return eligible;
+}
+
