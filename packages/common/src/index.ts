@@ -856,3 +856,58 @@ export function effectSettingsToCssFilter(s: EffectSettings): string {
   return parts.join(" ");
 }
 
+/**
+ * Settings for OBS's built-in "Color Correction" filter (kind `color_filter_v2`).
+ * color_multiply is OBS's packed 0xAABBGGRR integer.
+ */
+export function effectSettingsToObsColorFilter(s: EffectSettings): Record<string, number> {
+  const tint = effectTint(s);
+  const colorMultiply = (0xff * 2 ** 24) + (tint.b << 16) + (tint.g << 8) + tint.r;
+  return {
+    gamma: 0,
+    brightness: clampEffectValue(s.brightness) / 200, // OBS range -1..1; keep within +-0.5
+    contrast: clampEffectValue(s.contrast) / 100, // OBS range -4..4; keep within +-1
+    saturation: clampEffectValue(s.saturation) / 100, // -1 = grayscale
+    hue_shift: 0,
+    opacity: 1,
+    color_multiply: colorMultiply,
+  };
+}
+
+export function applyEffectPreset(preset: Exclude<EffectPresetId, "custom">, enabled = true): EffectSettings {
+  return { enabled, preset, ...EFFECT_PRESETS[preset].values };
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     Moderation, notifications, VODs, clips                 */
+/* -------------------------------------------------------------------------- */
+
+export interface UserSummaryDto {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface ModerationStateDto {
+  roomId: string;
+  isOwner: boolean;
+  moderators: Array<UserSummaryDto & { addedAt: string }>;
+  restrictions: Array<{
+    user: UserSummaryDto;
+    type: "BAN" | "TIMEOUT" | string;
+    reason: string | null;
+    expiresAt: string | null;
+    createdAt: string;
+  }>;
+  log: Array<{
+    id: string;
+    action: string;
+    reason: string | null;
+    durationSeconds: number | null;
+    createdAt: string;
+    moderator: UserSummaryDto;
+    target: UserSummaryDto;
+  }>;
+}
+
