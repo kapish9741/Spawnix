@@ -955,3 +955,16 @@ export interface ClipDto {
   clippedBy: UserSummaryDto;
 }
 
+/** Clip lengths offered to viewers, in seconds. */
+export const CLIP_DURATIONS = [15, 30, 60] as const;
+
+/** Super chats are paid in virtual points. Older rows may carry "₹"/"INR". */
+export const SUPER_CHAT_CURRENCY = "PTS";
+export const SUPER_CHAT_MIN_POINTS = 50;
+export const SUPER_CHAT_MAX_POINTS = 50_000;
+
+export function formatSuperChatAmount(amount: number, currency?: string | null): string {
+  if (!currency || currency === SUPER_CHAT_CURRENCY) return `${amount.toLocaleString()} pts`;
+  if (currency === "INR" || currency === "₹") return `₹${amount.toLocaleString()}`;
+  return `${currency}${amount.toLocaleString()}`;
+}
