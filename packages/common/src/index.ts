@@ -820,3 +820,39 @@ export const EFFECT_PRESETS: Record<Exclude<EffectPresetId, "custom">, { label: 
   sepia: { label: "Sepia", values: { brightness: 0, contrast: 0, saturation: -100, temperature: 0, sepia: true } },
 };
 
+export function clampEffectValue(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(EFFECT_RANGE.min, Math.min(EFFECT_RANGE.max, Math.round(n)));
+}
+
+/** RGB multiplier (0-255 each) for temperature and sepia. */
+export function effectTint(s: Pick<EffectSettings, "temperature" | "sepia">): { r: number; g: number; b: number } {
+  const t = clampEffectValue(s.temperature);
+  let r = 255 - Math.max(0, -t) * 0.35;
+  let g = 255 - Math.abs(t) * 0.08;
+  let b = 255 - Math.max(0, t) * 0.35;
+  if (s.sepia) {
+    g *= 0.88;
+    b *= 0.7;
+  }
+  return { r: Math.round(r), g: Math.round(g), b: Math.round(b) };
+}
+
+/**
+ * Approximate CSS filter for the *local preview only*. Browser filters change what
+ * the creator sees in this tab; they never touch the broadcast.
+ */
+export function effectSettingsToCssFilter(s: EffectSettings): string {
+  if (!s.enabled) return "none";
+  const parts = [
+    `brightness(${(1 + clampEffectValue(s.brightness) / 200).toFixed(3)})`,
+    `contrast(${(1 + clampEffectValue(s.contrast) / 100).toFixed(3)})`,
+    `saturate(${Math.max(0, 1 + clampEffectValue(s.saturation) / 100).toFixed(3)})`,
+  ];
+  if (s.sepia) parts.push("sepia(0.6)");
+  const t = clampEffectValue(s.temperature);
+  if (t > 0) parts.push(`sepia(${(t / 400).toFixed(3)})`);
+  if (t < 0) parts.push(`hue-rotate(${(t * 0.12).toFixed(1)}deg)`);
+  return parts.join(" ");
+}
+
