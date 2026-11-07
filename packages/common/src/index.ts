@@ -911,3 +911,47 @@ export interface ModerationStateDto {
   }>;
 }
 
+export type NotificationType = "STREAM_LIVE" | "SUPER_CHAT_RECEIVED" | "PREDICTION_RESOLVED" | "NEW_FOLLOWER";
+
+export interface NotificationDto {
+  id: string;
+  type: NotificationType | string;
+  title: string;
+  message: string;
+  read: boolean;
+  /** Where clicking the notification should go, if anywhere. */
+  href: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPageDto {
+  items: NotificationDto[];
+  unreadCount: number;
+  nextCursor: string | null;
+}
+
+export interface VodDto {
+  id: string;
+  /** The live stream this was recorded from (used to clip from the VOD). */
+  streamId: string | null;
+  title: string;
+  durationSeconds: number;
+  playbackUrl: string;
+  thumbnailUrl: string | null;
+  streamCategory: string | null;
+  createdAt: string;
+  creator: UserSummaryDto;
+}
+
+export interface ClipDto {
+  id: string;
+  title: string;
+  durationSeconds: number;
+  videoUrl: string;
+  views: number;
+  createdAt: string;
+  streamId: string | null;
+  creator: UserSummaryDto;
+  clippedBy: UserSummaryDto;
+}
+
