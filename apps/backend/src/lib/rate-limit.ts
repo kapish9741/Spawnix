@@ -44,3 +44,15 @@ export function rateLimit({ name, limit, windowMs, key = defaultKey }: RateLimit
   };
 }
 
+const ipKey = (req: Request) => `ip:${req.ip ?? "unknown"}`;
+
+/** Shared limiter presets. Auth endpoints key on IP since there's no user yet. */
+export const limits = {
+  global: rateLimit({ name: "global", limit: 600, windowMs: 60_000, key: ipKey }),
+  login: rateLimit({ name: "login", limit: 10, windowMs: 60_000, key: ipKey }),
+  register: rateLimit({ name: "register", limit: 5, windowMs: 10 * 60_000, key: ipKey }),
+  refresh: rateLimit({ name: "refresh", limit: 30, windowMs: 60_000, key: ipKey }),
+  superChat: rateLimit({ name: "superchat", limit: 5, windowMs: 60_000 }),
+  predictionEnter: rateLimit({ name: "prediction-enter", limit: 20, windowMs: 60_000 }),
+  write: rateLimit({ name: "write", limit: 60, windowMs: 60_000 }),
+};
