@@ -59,3 +59,18 @@ class Top3Broadcaster {
   }
 }
 
+export const top3Broadcaster = new Top3Broadcaster();
+
+export async function startLeaderboardBackground(): Promise<void> {
+  await connectXpRedis();
+  void leaderboard
+    .rebuildIfNeeded((m) => console.log(m))
+    .catch((err) => console.warn("[Leaderboard] rebuild failed:", err instanceof Error ? err.message : err));
+  xpFlusher.start();
+  top3Broadcaster.start();
+}
+
+export async function stopLeaderboardBackground(): Promise<void> {
+  top3Broadcaster.stop();
+  await xpFlusher.stop(); // final flush of buffered XP
+}
