@@ -24,6 +24,18 @@ export class UsersController {
     }
   }
 
+  async getMyProfile(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user?.sub) {
+        throw new AuthenticationError("Authentication required");
+      }
+      const user = await usersService.getUserById(req.user.sub);
+      return sendSuccess(res, user, "Fetched user profile successfully");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateProfile(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user?.sub) {
