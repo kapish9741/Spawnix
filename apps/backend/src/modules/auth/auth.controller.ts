@@ -60,15 +60,30 @@ export class AuthController {
 
   async refresh(req: Request, res: Response, next: NextFunction) {
     try {
-      const tokenFromCookie = req.cookies?.[REFRESH_COOKIE_NAME];
-      const tokenFromBody = req.body?.refreshToken;
-      const refreshToken = tokenFromCookie || tokenFromBody;
+      const tokenFromCookie: string | undefined = req.cookies?.[REFRESH_COOKIE_NAME];
+      const tokenFromBody: string | undefined = req.body?.refreshToken;
+      // The body token is what the client currently holds, so it wins; the cookie is only a
+      // fallback. A leftover cookie (valid or not) from a previous account must never take
+      // precedence, or refresh would silently switch the session to that account.
+      const candidates = [tokenFromBody, tokenFromCookie].filter(
+        (t, i, all): t is string => typeof t === "string" && t.length > 0 && all.indexOf(t) === i
+      );
 
-      if (!refreshToken) {
+      if (candidates.length === 0) {
         throw new AuthenticationError("Refresh token required");
       }
 
-      const tokens = await authService.refresh(refreshToken);
+      let tokens: Awaited<ReturnType<typeof authService.refresh>> | null = null;
+      let lastError: unknown;
+      for (const candidate of candidates) {
+        try {
+          tokens = await authService.refresh(candidate);
+          break;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      if (!tokens) throw lastError;
       if (tokens.refreshToken) {
         setRefreshCookie(res, tokens.refreshToken);
       }
