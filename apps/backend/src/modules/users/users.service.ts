@@ -1,6 +1,13 @@
 import { prisma } from "@repo/db";
-import { NotFoundError } from "@repo/backend-common";
+import { leaderboard } from "../../lib/leaderboard";
+import { NotFoundError, ValidationError } from "@repo/backend-common";
 import type { UserProfile } from "@repo/common";
+
+const DISPLAY_NAME_MIN = 3;
+const DISPLAY_NAME_MAX = 24;
+const BIO_MAX = 300;
+const AVATAR_URL_MAX = 512;
+const BANNER_URL_MAX = 512;
 
 export class UsersService {
   async listUsers(limit = 20, cursor?: string): Promise<UserProfile[]> {
@@ -21,6 +28,9 @@ export class UsersService {
       avatarUrl: u.profile?.avatarUrl,
       bannerUrl: u.profile?.bannerUrl,
       bio: u.profile?.bio,
+      xp: u.profile?.xp ?? 0,
+      level: u.profile?.level ?? 1,
+      virtualPoints: u.profile?.virtualPoints ?? 5000,
       createdAt: u.createdAt,
     }));
   }
@@ -44,6 +54,35 @@ export class UsersService {
       avatarUrl: user.profile?.avatarUrl,
       bannerUrl: user.profile?.bannerUrl,
       bio: user.profile?.bio,
+      xp: user.profile?.xp ?? 0,
+      level: user.profile?.level ?? 1,
+      virtualPoints: user.profile?.virtualPoints ?? 5000,
+      createdAt: user.createdAt,
+    };
+  }
+
+  async getUserById(userId: string): Promise<UserProfile> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { profile: true },
+    });
+
+    if (!user) {
+      throw new NotFoundError("User not found");
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      displayName: user.profile?.displayName || user.username,
+      role: user.role.toLowerCase() as UserProfile["role"],
+      avatarUrl: user.profile?.avatarUrl,
+      bannerUrl: user.profile?.bannerUrl,
+      bio: user.profile?.bio,
+      xp: user.profile?.xp ?? 0,
+      level: user.profile?.level ?? 1,
+      virtualPoints: user.profile?.virtualPoints ?? 5000,
       createdAt: user.createdAt,
     };
   }
