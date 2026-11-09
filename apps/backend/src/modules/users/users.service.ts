@@ -96,6 +96,38 @@ export class UsersService {
       bannerUrl?: string;
     }
   ): Promise<UserProfile> {
+    // ── Validate display name ──
+    if (data.displayName !== undefined) {
+      const trimmed = data.displayName.trim();
+      if (trimmed.length < DISPLAY_NAME_MIN || trimmed.length > DISPLAY_NAME_MAX) {
+        throw new ValidationError(
+          `Display name must be between ${DISPLAY_NAME_MIN} and ${DISPLAY_NAME_MAX} characters`
+        );
+      }
+      if (/^\s|\s$/.test(data.displayName)) {
+        data.displayName = trimmed;
+      }
+    }
+
+    // ── Validate bio ──
+    if (data.bio !== undefined && data.bio.length > BIO_MAX) {
+      throw new ValidationError(`Bio must be ${BIO_MAX} characters or fewer`);
+    }
+
+    // ── Validate avatar URL ──
+    if (data.avatarUrl !== undefined && data.avatarUrl.length > 0) {
+      if (data.avatarUrl.length > AVATAR_URL_MAX) {
+        throw new ValidationError(`Avatar URL must be ${AVATAR_URL_MAX} characters or fewer`);
+      }
+    }
+
+    // ── Validate banner URL ──
+    if (data.bannerUrl !== undefined && data.bannerUrl.length > 0) {
+      if (data.bannerUrl.length > BANNER_URL_MAX) {
+        throw new ValidationError(`Banner URL must be ${BANNER_URL_MAX} characters or fewer`);
+      }
+    }
+
     const updated = await prisma.profile.upsert({
       where: { userId },
       update: {
@@ -114,6 +146,9 @@ export class UsersService {
       include: { user: true },
     });
 
+    // Leaderboard rows cache name/avatar; drop the stale card.
+    await leaderboard.invalidateCard(userId).catch(() => {});
+
     return {
       id: updated.user.id,
       email: updated.user.email,
@@ -123,6 +158,9 @@ export class UsersService {
       avatarUrl: updated.avatarUrl,
       bannerUrl: updated.bannerUrl,
       bio: updated.bio,
+      xp: updated.xp ?? 0,
+      level: updated.level ?? 1,
+      virtualPoints: updated.virtualPoints ?? 5000,
       createdAt: updated.user.createdAt,
     };
   }
