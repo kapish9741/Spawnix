@@ -10,6 +10,7 @@ import {
 } from "@repo/backend-common";
 import type { AuthSession, AuthTokens, UserProfile } from "@repo/common";
 import { env } from "../../config/env";
+import { xpEngine } from "../../lib/xp";
 import type { RegisterInput, LoginInput } from "./auth.schema";
 
 export class AuthService {
@@ -23,6 +24,9 @@ export class AuthService {
       avatarUrl: string | null;
       bannerUrl: string | null;
       bio: string | null;
+      xp?: number | null;
+      level?: number | null;
+      virtualPoints?: number | null;
     } | null;
     createdAt: Date;
   }): UserProfile {
@@ -35,6 +39,9 @@ export class AuthService {
       avatarUrl: user.profile?.avatarUrl,
       bannerUrl: user.profile?.bannerUrl,
       bio: user.profile?.bio,
+      xp: user.profile?.xp ?? 0,
+      level: user.profile?.level ?? 1,
+      virtualPoints: user.profile?.virtualPoints ?? 5000,
       createdAt: user.createdAt,
     };
   }
@@ -114,6 +121,9 @@ export class AuthService {
         include: { profile: true },
       });
     });
+
+    // Join the leaderboard at 0 XP so the first award needs no seeding round trip.
+    await xpEngine.ensureMember(user.id, 0).catch(() => {});
 
     const tokens = await this.generateTokens(user);
 

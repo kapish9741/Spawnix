@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RESERVED_USERNAMES } from "@repo/common";
 
 export const RegisterSchema = z.object({
   email: z.string().trim().email("Please provide a valid email address").toLowerCase(),
@@ -8,7 +9,8 @@ export const RegisterSchema = z.object({
     .min(3, "Username must be at least 3 characters")
     .max(30, "Username must be at most 30 characters")
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain alphanumeric characters and underscores")
-    .toLowerCase(),
+    .toLowerCase()
+    .refine((u) => !RESERVED_USERNAMES.includes(u), "This username is reserved"),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
