@@ -3,6 +3,7 @@ import { validateBody, createAuthMiddleware } from "@repo/backend-common";
 import { env } from "../../config/env";
 import { RegisterSchema, LoginSchema, RefreshTokenSchema } from "./auth.schema";
 import { authController } from "./auth.controller";
+import { limits } from "../../lib/rate-limit";
 
 export const authRouter = Router();
 
@@ -12,15 +13,15 @@ const requireAuth = createAuthMiddleware({
   audience: env.JWT_AUDIENCE,
 });
 
-authRouter.post("/register", validateBody(RegisterSchema), (req, res, next) => {
+authRouter.post("/register", limits.register, validateBody(RegisterSchema), (req, res, next) => {
   authController.register(req, res, next);
 });
 
-authRouter.post("/login", validateBody(LoginSchema), (req, res, next) => {
+authRouter.post("/login", limits.login, validateBody(LoginSchema), (req, res, next) => {
   authController.login(req, res, next);
 });
 
-authRouter.post("/refresh", validateBody(RefreshTokenSchema), (req, res, next) => {
+authRouter.post("/refresh", limits.refresh, validateBody(RefreshTokenSchema), (req, res, next) => {
   authController.refresh(req, res, next);
 });
 
