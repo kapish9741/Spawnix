@@ -145,11 +145,13 @@ export class StreamService {
         const decryptedKey = decryptStreamKey(activeKey.encryptedKey, env.JWT_SECRET);
         return this.buildConfigResponse(decryptedKey, activeKey.keyLast4, activeKey.createdAt);
       } catch (err) {
-        console.error("Failed to decrypt existing stream key, generating a fresh one:", err);
+        // Undecryptable (e.g. secret rotated): replace it rather than hand out a broken key.
+        console.error("Failed to decrypt existing stream key, issuing a fresh one:", err);
+        return this.issueStreamKey(creatorProfile.id, { revokeExisting: true });
       }
     }
 
-    // 3. Generate initial key if none exists or decryption failed
+    // First key; issueStreamKey re-checks under a lock so concurrent callers get the same key.
     return this.generateNewStreamKeyForCreator(creatorProfile.id);
   }
 
@@ -165,37 +167,32 @@ export class StreamService {
       throw new NotFoundError("Creator profile not found for user");
     }
 
-    // Immediately revoke all existing active keys
-    await prisma.streamKey.updateMany({
-      where: {
-        creatorProfileId: creatorProfile.id,
-        isRevoked: false,
-      },
-      data: {
-        isRevoked: true,
-        revokedAt: new Date(),
-      },
-    });
-
-    return this.generateNewStreamKeyForCreator(creatorProfile.id);
+    // Revoke + issue atomically so the old key dies the instant the new one exists.
+    return this.issueStreamKey(creatorProfile.id, { revokeExisting: true });
   }
 
   private async generateNewStreamKeyForCreator(creatorProfileId: string): Promise<StreamConfigResponse> {
-    const rawKey = generateStreamKey();
-    const keyHash = hashStreamKey(rawKey);
-    const encryptedKey = encryptStreamKey(rawKey, env.JWT_SECRET);
-    const keyLast4 = rawKey.slice(-4);
+    return this.issueStreamKey(creatorProfileId, { revokeExisting: false });
+  }
 
-    const created = await prisma.streamKey.create({
-      data: {
-        creatorProfileId,
-        keyHash,
-        encryptedKey,
-        keyPrefix: "spx_live_",
-        keyLast4,
-        isRevoked: false,
-      },
-    });
+  /**
+   * Issues a new spx_live_<48 hex> key, guaranteed unique for all time:
+   * - keyHash has a unique constraint and revoked keys are kept (never deleted),
+   *   so a value can never be issued twice, even after it is revoked;
+   * - on the (2^-192) chance of a collision we simply draw again;
+   * - a row lock on the creator profile serializes concurrent issue/regenerate
+   *   requests, so a creator never ends up with two active keys.
+   */
+  private async issueStreamKey(
+    creatorProfileId: string,
+    opts: { revokeExisting: boolean }
+  ): Promise<StreamConfigResponse> {
+    const MAX_ATTEMPTS = 5;
+    for (let attempt = 1; ; attempt++) {
+      const rawKey = generateStreamKey();
+      try {
+        const created = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM creator_profiles WHERE id = ${creatorProfileId} FOR UPDATE`;
 
     return this.buildConfigResponse(rawKey, keyLast4, created.createdAt);
   }
