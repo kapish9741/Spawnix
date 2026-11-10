@@ -390,54 +390,7 @@ export class StreamService {
       throw new ConflictError("No video signal yet. Start streaming in OBS and you'll go live automatically.");
     }
 
-    // Check if already live
-    const existingLive = await prisma.stream.findFirst({
-      where: { creatorProfileId: creatorProfile.id, status: "LIVE" },
-      orderBy: { createdAt: "desc" },
-    });
-
-    if (existingLive) {
-      await prisma.creatorProfile.update({
-        where: { id: creatorProfile.id },
-        data: { isLive: true },
-      });
-      return this.getCreatorStatus(userId);
-    }
-
-    // Reuse OFFLINE/STARTING stream or create a new one
-    let stream = await prisma.stream.findFirst({
-      where: { creatorProfileId: creatorProfile.id, status: { in: ["OFFLINE", "STARTING"] } },
-      orderBy: { createdAt: "desc" },
-    });
-
-    if (!stream) {
-      stream = await prisma.stream.create({
-        data: {
-          creatorProfileId: creatorProfile.id,
-          title: creatorProfile.streamTitle || "Live Stream",
-          description: creatorProfile.streamDescription ?? undefined,
-          status: "LIVE",
-          startedAt: new Date(),
-        },
-      });
-    } else {
-      stream = await prisma.stream.update({
-        where: { id: stream.id },
-        data: { status: "LIVE", startedAt: new Date() },
-      });
-    }
-
-    // Create a new StreamSession
-    await prisma.streamSession.create({
-      data: { streamId: stream.id, startedAt: new Date() },
-    });
-
-    await prisma.creatorProfile.update({
-      where: { id: creatorProfile.id },
-      data: { isLive: true },
-    });
-
-    console.log(`🔴 [Dashboard] Creator @${userId} went live (Stream ID: ${stream.id})`);
+    await streamLifecycle.startLive(creatorProfile.id);
     return this.getCreatorStatus(userId);
   }
 
