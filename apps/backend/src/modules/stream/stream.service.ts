@@ -299,9 +299,12 @@ export class StreamService {
       return { allowed: false, reason: "Invalid or revoked stream key" };
     }
 
-    // Update lastUsedAt timestamp for the stream key.
-    // NOTE: Connecting OBS initiates private ingest only.
-    // The stream is NOT marked publicly live until the creator explicitly clicks "Go Live" in their dashboard.
+    if (action === "publish" && (await streamLifecycle.isPublishingBlocked(streamKeyRecord.creatorProfileId))) {
+      console.warn(`[RTMP Auth] Rejected: publishing paused after creator ended stream (creator ${streamKeyRecord.creatorProfileId})`);
+      return { allowed: false, reason: "Stream was ended from the dashboard. Press Go Live to resume." };
+    }
+
+    // Going live is driven by the ingest monitor once MediaMTX reports the path ready.
     await prisma.streamKey.update({
       where: { id: streamKeyRecord.id },
       data: { lastUsedAt: new Date() },
@@ -360,14 +363,31 @@ export class StreamService {
   }
 
   /**
-   * Go live: creates/updates the active stream and marks CreatorProfile.isLive = true.
+   * Manual Go Live: only allowed while OBS is actually sending video.
+   * Also lifts the publish block set by a dashboard "End stream".
    */
   async goLive(userId: string): Promise<CreatorStatusResponse> {
-    let creatorProfile = await prisma.creatorProfile.findUnique({ where: { userId } });
-    if (!creatorProfile) {
-      creatorProfile = await prisma.creatorProfile.create({
-        data: { userId, streamTitle: "Live Stream" },
-      });
+    const creatorProfile = await prisma.creatorProfile.findUnique({
+      where: { userId },
+      include: { streamKeys: { where: { isRevoked: false }, orderBy: { createdAt: "desc" }, take: 1 } },
+    });
+    if (!creatorProfile) throw new NotFoundError("Creator profile not found. Open the stream setup first.");
+
+    await streamLifecycle.clearPublishBlock(creatorProfile.id);
+    if (creatorProfile.isLive) return this.getCreatorStatus(userId);
+
+    const activeKey = creatorProfile.streamKeys[0];
+    if (!activeKey) throw new ConflictError("No stream key yet. Generate one in the dashboard first.");
+
+    const ingestPath = ingestPathForKey(decryptStreamKey(activeKey.encryptedKey, env.JWT_SECRET));
+    let receiving = false;
+    try {
+      receiving = (await listMediaMtxPaths()).some((p) => p.name === ingestPath && p.ready);
+    } catch {
+      throw new ConflictError("Media server is unreachable. Try again in a moment.");
+    }
+    if (!receiving) {
+      throw new ConflictError("No video signal yet. Start streaming in OBS and you'll go live automatically.");
     }
 
     // Check if already live
