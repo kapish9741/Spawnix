@@ -395,50 +395,25 @@ export class StreamService {
   }
 
   /**
-   * End the live stream: marks it ENDED and records duration.
+   * Manual End: ends the stream, disconnects OBS and pauses re-publishing so
+   * OBS auto-reconnect doesn't immediately bring the channel back online.
    */
   async endStream(userId: string): Promise<CreatorStatusResponse> {
-    const creatorProfile = await prisma.creatorProfile.findUnique({ where: { userId } });
+    const creatorProfile = await prisma.creatorProfile.findUnique({
+      where: { userId },
+      include: { streamKeys: { where: { isRevoked: false }, orderBy: { createdAt: "desc" }, take: 1 } },
+    });
     if (!creatorProfile) throw new NotFoundError("Creator profile not found");
 
-    const liveStream = await prisma.stream.findFirst({
-      where: { creatorProfileId: creatorProfile.id, status: "LIVE" },
-      orderBy: { createdAt: "desc" },
-      include: { sessions: { orderBy: { startedAt: "desc" }, take: 1 } },
-    });
+    await streamLifecycle.blockPublishing(creatorProfile.id);
 
-    if (liveStream) {
-      const now = new Date();
-      const session = liveStream.sessions[0];
-      const durationSeconds = session
-        ? Math.round((now.getTime() - session.startedAt.getTime()) / 1000)
-        : 0;
-
-      await prisma.$transaction([
-        prisma.stream.update({
-          where: { id: liveStream.id },
-          data: { status: "ENDED", endedAt: now, durationSeconds },
-        }),
-        ...(session
-          ? [
-              prisma.streamSession.update({
-                where: { id: session.id },
-                data: { endedAt: now, durationSeconds },
-              }),
-            ]
-          : []),
-        prisma.creatorProfile.update({
-          where: { id: creatorProfile.id },
-          data: { isLive: false },
-        }),
-      ]);
-
-      console.log(`⬛ [Dashboard] Creator @${userId} ended stream (Duration: ${durationSeconds}s)`);
-    } else {
-      await prisma.creatorProfile.update({
-        where: { id: creatorProfile.id },
-        data: { isLive: false },
-      });
+    const activeKey = creatorProfile.streamKeys[0];
+    if (activeKey) {
+      try {
+        await kickPublisher(ingestPathForKey(decryptStreamKey(activeKey.encryptedKey, env.JWT_SECRET)));
+      } catch (err) {
+        console.warn("[StreamService] Could not disconnect OBS publisher:", err instanceof Error ? err.message : err);
+      }
     }
 
     return this.getCreatorStatus(userId);
