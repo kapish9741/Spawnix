@@ -1,13 +1,22 @@
-import { prisma } from "@repo/db";
-import { AuthenticationError, NotFoundError } from "@repo/backend-common";
+import { prisma, Prisma, XpAction } from "@repo/db";
+import { ConflictError, NotFoundError } from "@repo/backend-common";
 import { StreamCategory } from "@prisma/client";
+import { XP_PER_WATCH_HEARTBEAT, channelRoomId } from "@repo/common";
 import { env } from "../../config/env";
+import { xpService } from "../xp/xp.service";
 import {
   generateStreamKey,
   hashStreamKey,
   encryptStreamKey,
   decryptStreamKey,
 } from "./stream.crypto";
+import { redisBus } from "../../lib/redis";
+import { ingestPathForKey, kickPublisher, listMediaMtxPaths } from "./mediamtx.client";
+import { playbackUrlForStream, streamLifecycle } from "./stream.lifecycle";
+
+// Clients send a 30s heartbeat every 30s; the gap allows some timer jitter.
+const MAX_HEARTBEAT_SECONDS = 30;
+const MIN_HEARTBEAT_GAP_MS = 25_000;
 
 export { StreamCategory };
 
@@ -58,6 +67,9 @@ export interface CreatorStatusResponse {
   peakViewers?: number;
   hlsUrl?: string;
   serverUrl?: string;
+  transcodingStatus?: string;
+  availableQualities?: string[];
+  masterPlaylistUrl?: string;
 }
 
 export interface PublicStreamStatusResponse {
@@ -78,6 +90,9 @@ export interface PublicStreamStatusResponse {
     displayName: string;
     avatarUrl?: string;
   } | null;
+  transcodingStatus?: string;
+  availableQualities?: string[];
+  masterPlaylistUrl?: string | null;
 }
 
 export interface MediaMTXAuthPayload {
@@ -110,9 +125,11 @@ export class StreamService {
    * If no key exists yet, an initial cryptographically random key is created.
    */
   async getOrCreateStreamConfig(userId: string): Promise<StreamConfigResponse> {
-    // 1. Ensure CreatorProfile exists
-    let creatorProfile = await prisma.creatorProfile.findUnique({
+    // Upsert: concurrent first requests must not race on the unique userId.
+    const creatorProfile = await prisma.creatorProfile.upsert({
       where: { userId },
+      create: { userId, streamTitle: "Live Stream" },
+      update: {},
       include: {
         streamKeys: {
           where: { isRevoked: false },
@@ -122,20 +139,7 @@ export class StreamService {
       },
     });
 
-    if (!creatorProfile) {
-      creatorProfile = await prisma.creatorProfile.create({
-        data: {
-          userId,
-          streamTitle: "Live Stream",
-        },
-        include: {
-          streamKeys: true,
-        },
-      });
-    }
-
-    // 2. Check for active key
-    const activeKey = creatorProfile.streamKeys?.[0];
+    const activeKey = creatorProfile.streamKeys[0];
     if (activeKey) {
       try {
         const decryptedKey = decryptStreamKey(activeKey.encryptedKey, env.JWT_SECRET);
