@@ -194,7 +194,47 @@ export class StreamService {
         const created = await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM creator_profiles WHERE id = ${creatorProfileId} FOR UPDATE`;
 
-    return this.buildConfigResponse(rawKey, keyLast4, created.createdAt);
+          if (opts.revokeExisting) {
+            await tx.streamKey.updateMany({
+              where: { creatorProfileId, isRevoked: false },
+              data: { isRevoked: true, revokedAt: new Date() },
+            });
+          } else {
+            // A concurrent request may have issued the first key while we waited for the lock.
+            const active = await tx.streamKey.findFirst({
+              where: { creatorProfileId, isRevoked: false },
+              orderBy: { createdAt: "desc" },
+            });
+            if (active) return { existing: active };
+          }
+
+          const row = await tx.streamKey.create({
+            data: {
+              creatorProfileId,
+              keyHash: hashStreamKey(rawKey),
+              encryptedKey: encryptStreamKey(rawKey, env.JWT_SECRET),
+              keyPrefix: "spx_live_",
+              keyLast4: rawKey.slice(-4),
+              isRevoked: false,
+            },
+          });
+          return { row };
+        });
+
+        if ("existing" in created && created.existing) {
+          const key = decryptStreamKey(created.existing.encryptedKey, env.JWT_SECRET);
+          return this.buildConfigResponse(key, created.existing.keyLast4, created.existing.createdAt);
+        }
+        return this.buildConfigResponse(rawKey, created.row!.keyLast4, created.row!.createdAt);
+      } catch (err) {
+        const collision =
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          err.code === "P2002" &&
+          /keyHash/i.test(JSON.stringify(err.meta?.target ?? ""));
+        if (collision && attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+    }
   }
 
   /**
