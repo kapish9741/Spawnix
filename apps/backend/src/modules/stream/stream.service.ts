@@ -709,6 +709,45 @@ export class StreamService {
       },
     };
   }
+
+  /**
+   * List recent public streams (live first) for browsing and watch-party selection.
+   */
+  async listPublicStreams() {
+    const streams = await prisma.stream.findMany({
+      where: { status: { in: ["LIVE", "ENDED"] } },
+      orderBy: { updatedAt: "desc" },
+      take: 20,
+      include: {
+        creatorProfile: {
+          include: {
+            user: { include: { profile: true } },
+          },
+        },
+      },
+    });
+
+    // Live first (enum ordering in Postgres follows declaration order, so sort here).
+    streams.sort((a, b) => Number(b.status === "LIVE") - Number(a.status === "LIVE"));
+
+    return streams.map((s) => ({
+      id: s.id,
+      title: s.title,
+      description: s.description,
+      thumbnailUrl: s.thumbnailUrl,
+      streamCategory: s.streamCategory,
+      status: s.status,
+      isLive: s.status === "LIVE",
+      totalViews: s.totalViews,
+      creator: {
+        id: s.creatorProfile.user.id,
+        username: s.creatorProfile.user.username,
+        displayName: s.creatorProfile.user.profile?.displayName || s.creatorProfile.user.username,
+        avatarUrl: s.creatorProfile.user.profile?.avatarUrl ?? undefined,
+      },
+      hlsUrl: s.status === "LIVE" ? playbackUrlForStream(s.id) : null,
+    }));
+  }
 }
 
 export const streamService = new StreamService();
