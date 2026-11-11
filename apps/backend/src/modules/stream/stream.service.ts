@@ -585,6 +585,10 @@ export class StreamService {
       streamId: targetStream.id,
       totalViews: updatedStream.totalViews,
       watchDurationSeconds: watchDuration,
+      xpAwarded: xpResult?.xpAwarded,
+      totalXp: xpResult?.newXp,
+      currentLevel: xpResult?.currentLevel,
+      leveledUp: xpResult?.leveledUp,
     };
   }
 
@@ -652,65 +656,14 @@ export class StreamService {
   }
 
   /**
-   * Public endpoint for audience / viewers.
-   * If isLive is false, hlsUrl is strictly null so the audience cannot view private encoder tests.
+   * Public channel status. Viewers only ever receive the transcoded playback URL,
+   * never the MediaMTX ingest path (which embeds the creator's secret stream key).
    */
   async getPublicStreamStatus(username?: string): Promise<PublicStreamStatusResponse> {
-    let creatorProfile = null;
-
-    if (username) {
-      const user = await prisma.user.findUnique({
-        where: { username },
-        include: {
-          creatorProfile: {
-            include: {
-              streamKeys: {
-                where: { isRevoked: false },
-                orderBy: { createdAt: "desc" },
-                take: 1,
-              },
-              user: {
-                include: { profile: true },
-              },
-            },
-          },
-        },
-      });
-      creatorProfile = user?.creatorProfile ?? null;
-    } else {
-      // Find a currently live creator first
-      creatorProfile = await prisma.creatorProfile.findFirst({
-        where: { isLive: true },
-        include: {
-          streamKeys: {
-            where: { isRevoked: false },
-            orderBy: { createdAt: "desc" },
-            take: 1,
-          },
-          user: {
-            include: { profile: true },
-          },
-        },
-        orderBy: { updatedAt: "desc" },
-      });
-
-      // If no one is live, fall back to any creator profile
-      if (!creatorProfile) {
-        creatorProfile = await prisma.creatorProfile.findFirst({
-          include: {
-            streamKeys: {
-              where: { isRevoked: false },
-              orderBy: { createdAt: "desc" },
-              take: 1,
-            },
-            user: {
-              include: { profile: true },
-            },
-          },
-          orderBy: { updatedAt: "desc" },
-        });
-      }
-    }
+    const include = { user: { include: { profile: true } } } as const;
+    const creatorProfile = username
+      ? await prisma.creatorProfile.findFirst({ where: { user: { username: username.toLowerCase() } }, include })
+      : await prisma.creatorProfile.findFirst({ where: { isLive: true }, include, orderBy: { updatedAt: "desc" } });
 
     if (!creatorProfile) {
       return {
