@@ -44,3 +44,24 @@ describe("Stream key format", () => {
   });
 });
 
+describe("Viewer playback URL", () => {
+  it("is keyed by stream id and never contains a stream key", () => {
+    const url = playbackUrlForStream("stream-123");
+    assert.match(url, /\/stream-123\/master\.m3u8$/);
+    assert.doesNotMatch(url, /spx_live_/);
+  });
+});
+
+describe("Reserved usernames", () => {
+  const base = { email: "a@example.com", password: "password123" };
+
+  it("blocks usernames that collide with top-level routes", () => {
+    for (const username of ["studio", "Browse", "settings"]) {
+      assert.equal(RegisterSchema.safeParse({ ...base, username }).success, false, username);
+    }
+  });
+
+  it("allows normal usernames", () => {
+    assert.equal(RegisterSchema.safeParse({ ...base, username: "neha_live" }).success, true);
+  });
+});
