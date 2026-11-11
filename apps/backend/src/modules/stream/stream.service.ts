@@ -416,6 +416,7 @@ export class StreamService {
       }
     }
 
+    await streamLifecycle.endLive(creatorProfile.id, "CREATOR_ENDED");
     return this.getCreatorStatus(userId);
   }
 
@@ -457,17 +458,12 @@ export class StreamService {
       }
     }
 
-    const currentViewers = creatorProfile.isLive ? await this.getLiveViewerCount("room:main") : 0;
+    const currentViewers = creatorProfile.isLive ? await this.getLiveViewerCount(channelRoomId(userId)) : 0;
+    // Peak viewers are sampled by the ingest monitor; never write from a GET.
+    const peakViewers = Math.max(activeStream?.peakViewers ?? 0, currentViewers);
 
-    // Update peak viewers if current viewers exceed recorded peak
-    let peakViewers = activeStream?.peakViewers ?? 0;
-    if (creatorProfile.isLive && activeStream && currentViewers > peakViewers) {
-      peakViewers = currentViewers;
-      await prisma.stream.update({
-        where: { id: activeStream.id },
-        data: { peakViewers },
-      });
-    }
+    const masterPlaylistUrl = activeStream ? playbackUrlForStream(activeStream.id) : undefined;
+    const effectiveHlsUrl = creatorProfile.isLive ? (masterPlaylistUrl || hlsUrl) : hlsUrl;
 
     return {
       isLive: creatorProfile.isLive,
@@ -480,27 +476,17 @@ export class StreamService {
       viewerCount: currentViewers,
       totalViews: activeStream?.totalViews ?? 0,
       peakViewers,
-      hlsUrl,
+      hlsUrl: effectiveHlsUrl,
       serverUrl: env.RTMP_SERVER_URL,
+      transcodingStatus: activeStream?.transcodingStatus ?? "OFFLINE",
+      availableQualities: activeStream?.availableQualities ?? [],
+      masterPlaylistUrl: creatorProfile.isLive ? (masterPlaylistUrl || hlsUrl) : undefined,
     };
   }
 
-  /**
-   * Helper: fetches live viewer count from WebSocket gateway.
-   */
-  async getLiveViewerCount(roomId = "room:main"): Promise<number> {
-    try {
-      const res = await fetch(`http://localhost:8080/viewers?room=${encodeURIComponent(roomId)}`, {
-        signal: AbortSignal.timeout(1000),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as any;
-        if (typeof json?.viewers === "number") return json.viewers;
-      }
-    } catch {
-      // WS server query fallback
-    }
-    return 0;
+  /** Live viewer count for a room across all WebSocket nodes. */
+  async getLiveViewerCount(roomId: string): Promise<number> {
+    return redisBus.countPresence(roomId);
   }
 
   /**
