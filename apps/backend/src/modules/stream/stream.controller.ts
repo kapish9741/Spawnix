@@ -137,6 +137,15 @@ export class StreamController {
     }
   }
 
+  async listStreams(req: Request, res: Response, next: NextFunction) {
+    try {
+      const streams = await streamService.listPublicStreams();
+      return sendSuccess(res, streams, "Public streams fetched");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /**
    * POST /api/v1/stream/watch
    * Record a stream view and heartbeat watch duration for authenticated users.
