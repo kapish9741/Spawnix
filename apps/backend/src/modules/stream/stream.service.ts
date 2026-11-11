@@ -668,7 +668,7 @@ export class StreamService {
     if (!creatorProfile) {
       return {
         isLive: false,
-        streamTitle: "SpawniX Live Broadcast",
+        streamTitle: "Offline",
         viewerCount: 0,
         totalViews: 0,
         peakViewers: 0,
@@ -678,36 +678,13 @@ export class StreamService {
     }
 
     const isLive = creatorProfile.isLive;
-
     const activeStream = await prisma.stream.findFirst({
-      where: {
-        creatorProfileId: creatorProfile.id,
-        status: isLive ? "LIVE" : { in: ["OFFLINE", "STARTING", "ENDED"] },
-      },
+      where: { creatorProfileId: creatorProfile.id, ...(isLive ? { status: "LIVE" } : {}) },
       orderBy: { updatedAt: "desc" },
     });
 
-    let hlsUrl: string | null = null;
-    // CRITICAL: Only provide hlsUrl if isLive is true!
-    if (isLive && creatorProfile.streamKeys?.[0]) {
-      try {
-        const decryptedKey = decryptStreamKey(creatorProfile.streamKeys[0].encryptedKey, env.JWT_SECRET);
-        const hlsBase = env.HLS_SERVER_URL.replace(/\/$/, "");
-        hlsUrl = `${hlsBase}/${decryptedKey}/index.m3u8`;
-      } catch (err) {
-        console.error("Error decrypting stream key for public audience view:", err);
-      }
-    }
-
-    const currentViewers = isLive ? await this.getLiveViewerCount("room:main") : 0;
-    let peakViewers = activeStream?.peakViewers ?? 0;
-    if (isLive && activeStream && currentViewers > peakViewers) {
-      peakViewers = currentViewers;
-      await prisma.stream.update({
-        where: { id: activeStream.id },
-        data: { peakViewers },
-      });
-    }
+    const currentViewers = isLive ? await this.getLiveViewerCount(channelRoomId(creatorProfile.userId)) : 0;
+    const playbackUrl = isLive && activeStream ? playbackUrlForStream(activeStream.id) : null;
 
     return {
       isLive,
@@ -719,8 +696,11 @@ export class StreamService {
       startedAt: isLive ? (activeStream?.startedAt ?? undefined) : undefined,
       viewerCount: currentViewers,
       totalViews: activeStream?.totalViews ?? 0,
-      peakViewers,
-      hlsUrl,
+      peakViewers: Math.max(activeStream?.peakViewers ?? 0, currentViewers),
+      hlsUrl: playbackUrl,
+      transcodingStatus: activeStream?.transcodingStatus ?? "OFFLINE",
+      availableQualities: activeStream?.availableQualities ?? [],
+      masterPlaylistUrl: playbackUrl,
       creator: {
         id: creatorProfile.userId,
         username: creatorProfile.user.username,
