@@ -497,25 +497,15 @@ export class StreamService {
     streamId: string;
     totalViews: number;
     watchDurationSeconds?: number;
+    xpAwarded?: number;
+    totalXp?: number;
+    currentLevel?: number;
+    leveledUp?: boolean;
   }> {
     let targetStream = null;
 
     if (streamId && streamId !== "active") {
       targetStream = await prisma.stream.findUnique({ where: { id: streamId } });
-    }
-
-    if (!targetStream) {
-      // Find currently live stream or latest stream
-      targetStream = await prisma.stream.findFirst({
-        where: { status: "LIVE" },
-        orderBy: { updatedAt: "desc" },
-      });
-
-      if (!targetStream) {
-        targetStream = await prisma.stream.findFirst({
-          orderBy: { updatedAt: "desc" },
-        });
-      }
     }
 
     if (!targetStream) {
@@ -529,8 +519,38 @@ export class StreamService {
     });
 
     let watchDuration = 0;
-    // If logged in, record / heartbeat watch history
+    let xpResult: { xpAwarded: number; newXp: number; currentLevel: number; leveledUp: boolean } | null = null;
+
+    // If logged in, record / heartbeat watch history and award watch XP
     if (userId) {
+      // The client reports its own duration, so clamp it to one heartbeat and credit
+      // at most one heartbeat per MIN_HEARTBEAT_GAP_MS per (user, stream).
+      const requested = typeof durationSeconds === "number" && Number.isFinite(durationSeconds)
+        ? Math.floor(durationSeconds)
+        : 0;
+      let heartbeatSeconds = Math.min(Math.max(requested, 0), MAX_HEARTBEAT_SECONDS);
+      const key = { userId, streamId: targetStream.id };
+      const now = new Date();
+
+      if (heartbeatSeconds > 0) {
+        // Conditional update: concurrent requests in the same window can't both be credited.
+        const credited = await prisma.watchHistory.updateMany({
+          where: { ...key, lastWatchedAt: { lte: new Date(now.getTime() - MIN_HEARTBEAT_GAP_MS) } },
+          data: { watchDurationSeconds: { increment: heartbeatSeconds }, lastWatchedAt: now },
+        });
+        if (credited.count === 0) {
+          try {
+            await prisma.watchHistory.create({
+              data: { ...key, watchDurationSeconds: heartbeatSeconds, lastWatchedAt: now },
+            });
+          } catch (err) {
+            // Row exists, so the heartbeat came too soon: record the view but credit nothing.
+            if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
+            heartbeatSeconds = 0;
+          }
+        }
+      }
+
       const history = await prisma.watchHistory.upsert({
         where: {
           userId_streamId: {
