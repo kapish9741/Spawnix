@@ -552,24 +552,32 @@ export class StreamService {
       }
 
       const history = await prisma.watchHistory.upsert({
-        where: {
-          userId_streamId: {
-            userId,
-            streamId: targetStream.id,
-          },
-        },
-        create: {
-          userId,
-          streamId: targetStream.id,
-          watchDurationSeconds: durationSeconds || 15,
-          lastWatchedAt: new Date(),
-        },
-        update: {
-          watchDurationSeconds: { increment: durationSeconds || 15 },
-          lastWatchedAt: new Date(),
-        },
+        where: { userId_streamId: key },
+        create: { ...key, watchDurationSeconds: 0, lastWatchedAt: now },
+        update: heartbeatSeconds > 0 ? {} : { lastWatchedAt: now },
       });
       watchDuration = history.watchDurationSeconds;
+
+      // Award XP for active stream watch duration
+      if (heartbeatSeconds > 0) {
+        const xpEarned = Math.max(1, Math.round((heartbeatSeconds / 30) * XP_PER_WATCH_HEARTBEAT));
+        try {
+          const res = await xpService.awardXp(
+            userId,
+            xpEarned,
+            XpAction.WATCH_TIME,
+            { streamId: targetStream.id, durationSeconds: heartbeatSeconds }
+          );
+          xpResult = {
+            xpAwarded: res.xpAwarded,
+            newXp: res.newXp,
+            currentLevel: res.currentLevel,
+            leveledUp: res.leveledUp,
+          };
+        } catch (err) {
+          console.error("Failed to award watch XP:", err);
+        }
+      }
     }
 
     return {
