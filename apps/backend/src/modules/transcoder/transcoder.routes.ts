@@ -80,3 +80,47 @@ export async function handleHlsFileRequest(req: Request, res: Response): Promise
   }
 }
 
+/**
+ * Monitoring endpoint: Lists all active transcoding jobs.
+ */
+transcoderRouter.get("/jobs", (_req: Request, res: Response) => {
+  const jobs = transcoderService.getAllJobs();
+  res.json({ success: true, count: jobs.length, jobs });
+});
+
+/**
+ * Metadata endpoint: Returns available qualities for a given streamId.
+ */
+transcoderRouter.get("/:streamId/qualities", async (req: Request, res: Response) => {
+  const { streamId } = req.params;
+  const stream = await prisma.stream.findUnique({
+    where: { id: streamId },
+    select: {
+      id: true,
+      transcodingStatus: true,
+      availableQualities: true,
+      sourceWidth: true,
+      sourceHeight: true,
+      sourceFps: true,
+      masterPlaylistUrl: true,
+    },
+  });
+
+  if (!stream) {
+    res.status(404).json({ error: "Stream not found" });
+    return;
+  }
+
+  res.json({
+    success: true,
+    data: {
+      streamId: stream.id,
+      status: stream.transcodingStatus,
+      availableQualities: stream.availableQualities,
+      masterPlaylistUrl: stream.masterPlaylistUrl,
+      sourceWidth: stream.sourceWidth,
+      sourceHeight: stream.sourceHeight,
+      sourceFps: stream.sourceFps,
+    },
+  });
+});
