@@ -44,3 +44,111 @@ export function buildAudioMeterArgs(inputUrl: string): string[] {
   ];
 }
 
+/** Parses one astats metadata line. Returns dBFS, null for digital silence, undefined if not a level line. */
+export function parseLevelLine(line: string): { key: "peak" | "rms"; db: number | null } | undefined {
+  const match = /^lavfi\.astats\.Overall\.(Peak_level|RMS_level)=(.+)$/.exec(line.trim());
+  if (!match) return undefined;
+  const raw = match[2];
+  const db = raw === "-inf" ? null : Number.parseFloat(raw);
+  if (db !== null && !Number.isFinite(db)) return undefined;
+  return { key: match[1] === "Peak_level" ? "peak" : "rms", db };
+}
+
+class AudioMeterJob {
+  private readonly process: ManagedProcess;
+  private windowPeak: number | null = null;
+  private lastRms: number | null = null;
+  private haveSample = false;
+  private publishTimer: NodeJS.Timeout | null = null;
+  private noAudioTrack = false;
+
+  constructor(
+    readonly streamId: string,
+    private readonly creatorUserId: string,
+    rtmpUrl: string,
+    streamKey: string
+  ) {
+    this.process = new ManagedProcess({
+      label: `AudioMeter ${streamId}`,
+      command: getTranscoderSettings().ffmpegPath,
+      args: buildAudioMeterArgs(rtmpUrl),
+      maxAttempts: 6,
+      baseBackoffMs: 1000,
+      maxBackoffMs: 15000,
+      healthyAfterMs: 30000,
+      redact: [streamKey, rtmpUrl],
+      onStdoutLine: (line) => this.onLine(line),
+      onStateChange: (state, detail) => this.onState(state, detail),
+    });
+  }
+
+  start() {
+    this.process.start();
+    this.publishTimer = setInterval(() => void this.flush(), PUBLISH_INTERVAL_MS);
+  }
+
+  async stop() {
+    if (this.publishTimer) clearInterval(this.publishTimer);
+    this.publishTimer = null;
+    await this.process.stop();
+  }
+
+  private onLine(line: string) {
+    const level = parseLevelLine(line);
+    if (!level) return;
+    this.haveSample = true;
+    if (level.key === "rms") {
+      this.lastRms = level.db;
+    } else if (level.db !== null && (this.windowPeak === null || level.db > this.windowPeak)) {
+      this.windowPeak = level.db;
+    }
+  }
+
+  private async flush() {
+    if (!this.haveSample) return;
+    const payload: StudioAudioLevelsPayload = {
+      streamId: this.streamId,
+      source: "stream_output",
+      rmsDb: this.lastRms,
+      peakDb: this.windowPeak,
+      measuredAt: Date.now(),
+    };
+    this.haveSample = false;
+    this.windowPeak = null;
+    await redisBus.publish({
+      roomId: studioRoomId(this.creatorUserId),
+      event: { type: "studio.audio_levels", payload },
+    });
+  }
+
+  private onState(state: string, detail?: string) {
+    // "matches no streams": the ingest has video only. Retrying won't help.
+    const stderr = this.process.recentStderr().join("\n");
+    if (state !== "RUNNING" && /matches no streams|does not contain any stream/i.test(stderr)) {
+      this.noAudioTrack = true;
+      void this.process.stop();
+      void this.publishStatus("NO_AUDIO_TRACK", "The incoming stream has no audio track.");
+      return;
+    }
+    if (this.noAudioTrack) return;
+
+    const map: Record<string, StudioAudioMonitorStatusPayload["state"]> = {
+      STARTING: "STARTING",
+      RETRYING: "STARTING",
+      RUNNING: "MONITORING",
+      STOPPED: "STOPPED",
+      FAILED: "FAILED",
+    };
+    void this.publishStatus(map[state] ?? "STARTING", state === "FAILED" ? detail : undefined);
+  }
+
+  async publishStatus(state: StudioAudioMonitorStatusPayload["state"], message?: string) {
+    const payload: StudioAudioMonitorStatusPayload = { streamId: this.streamId, state, message };
+    await saveStudioStatus(this.creatorUserId, "audio", payload);
+    await redisBus.publish({
+      roomId: studioRoomId(this.creatorUserId),
+      event: { type: "studio.audio_monitor_status", payload },
+    });
+  }
+}
+
