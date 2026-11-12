@@ -152,3 +152,36 @@ class AudioMeterJob {
   }
 }
 
+export class AudioMeterService {
+  private readonly jobs = new Map<string, AudioMeterJob>();
+
+  /** Idempotent: a second call for the same stream is a no-op. */
+  start(streamId: string, creatorUserId: string, streamKey: string): void {
+    if (this.jobs.has(streamId)) return;
+    if (this.jobs.size >= env.MAX_AUDIO_METERS) {
+      console.warn(`[AudioMeter] limit of ${env.MAX_AUDIO_METERS} reached; not metering ${streamId}`);
+      return;
+    }
+    const rtmpUrl = `${getTranscoderSettings().rtmpBaseUrl}/${streamKey}`;
+    const job = new AudioMeterJob(streamId, creatorUserId, rtmpUrl, streamKey);
+    this.jobs.set(streamId, job);
+    job.start();
+  }
+
+  async stop(streamId: string): Promise<void> {
+    const job = this.jobs.get(streamId);
+    if (!job) return;
+    this.jobs.delete(streamId);
+    await job.stop();
+  }
+
+  async stopAll(): Promise<void> {
+    await Promise.all(Array.from(this.jobs.keys()).map((id) => this.stop(id)));
+  }
+
+  isMetering(streamId: string): boolean {
+    return this.jobs.has(streamId);
+  }
+}
+
+export const audioMeterService = new AudioMeterService();
