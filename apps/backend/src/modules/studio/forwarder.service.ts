@@ -144,3 +144,77 @@ class ForwarderJob {
   }
 }
 
+export class ForwarderService {
+  private readonly jobs = new Map<string, ForwarderJob>(); // by destinationId
+
+  /** Idempotent per destination: an existing job for the same stream is kept. */
+  async start(streamId: string, creatorUserId: string, inputUrl: string, target: ForwardTarget): Promise<void> {
+    const existing = this.jobs.get(target.destinationId);
+    if (existing && existing.streamId === streamId && existing.process.state !== "FAILED") return;
+    if (existing) await this.stop(target.destinationId);
+
+    if (this.jobs.size >= env.MAX_FORWARDERS) {
+      await this.report(creatorUserId, {
+        destinationId: target.destinationId,
+        platform: target.platform,
+        state: "FAILED",
+        error: "Multistream capacity reached on this server. Try again shortly.",
+      }, true);
+      return;
+    }
+
+    const job = new ForwarderJob(streamId, creatorUserId, target, inputUrl, (j, persist) =>
+      void this.report(j.creatorUserId, { ...j.status }, persist)
+    );
+    this.jobs.set(target.destinationId, job);
+    job.process.start();
+  }
+
+  async stop(destinationId: string): Promise<void> {
+    const job = this.jobs.get(destinationId);
+    if (!job) return;
+    this.jobs.delete(destinationId);
+    await job.process.stop();
+  }
+
+  async stopForStream(streamId: string): Promise<void> {
+    const ids = Array.from(this.jobs.values()).filter((j) => j.streamId === streamId).map((j) => j.target.destinationId);
+    await Promise.all(ids.map((id) => this.stop(id)));
+  }
+
+  async stopAll(): Promise<void> {
+    await Promise.all(Array.from(this.jobs.keys()).map((id) => this.stop(id)));
+  }
+
+  /** Live runtime status, if a forwarder exists for this destination on this node. */
+  runtimeStatus(destinationId: string): DestinationStatusPayload | null {
+    const job = this.jobs.get(destinationId);
+    return job ? { ...job.status } : null;
+  }
+
+  activeCount(): number {
+    return this.jobs.size;
+  }
+
+  private async report(creatorUserId: string, status: DestinationStatusPayload, persist: boolean) {
+    await redisBus.publish({
+      roomId: studioRoomId(creatorUserId),
+      event: { type: "studio.destination_status", payload: status },
+    });
+    if (!persist) return;
+    try {
+      await prisma.streamDestination.update({
+        where: { id: status.destinationId },
+        data: {
+          lastState: status.state,
+          lastError: status.state === "LIVE" ? null : status.error ?? undefined,
+          ...(status.state === "LIVE" ? { lastLiveAt: new Date() } : {}),
+        },
+      });
+    } catch {
+      // Destination deleted mid-stream; the job is being stopped anyway.
+    }
+  }
+}
+
+export const forwarderService = new ForwarderService();
