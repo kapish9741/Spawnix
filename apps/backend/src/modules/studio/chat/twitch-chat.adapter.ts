@@ -118,3 +118,133 @@ export function normalizeTwitchPrivmsg(line: IrcLine, streamId: string, channel:
   };
 }
 
+export class TwitchChatAdapter implements ChatAdapter {
+  readonly platform = "twitch" as const;
+  private socket: WebSocket | null = null;
+  private stopped = false;
+  private attempts = 0;
+  private connectedAt = 0;
+  private retryTimer: NodeJS.Timeout | null = null;
+  private idleTimer: NodeJS.Timeout | null = null;
+  private readonly recent = new RecentIds();
+
+  constructor(
+    readonly channel: string,
+    private readonly streamId: string,
+    private readonly events: ChatAdapterEvents
+  ) {
+    if (!TWITCH_LOGIN_PATTERN.test(channel)) throw new Error("Invalid Twitch channel name");
+  }
+
+  start(): void {
+    this.stopped = false;
+    this.connect();
+  }
+
+  async stop(): Promise<void> {
+    this.stopped = true;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.retryTimer = this.idleTimer = null;
+    const socket = this.socket;
+    this.socket = null;
+    socket?.close();
+    this.events.onStatus("DISCONNECTED");
+  }
+
+  private connect() {
+    this.attempts += 1;
+    this.events.onStatus(this.attempts === 1 ? "CONNECTING" : "RECONNECTING", undefined, this.attempts);
+
+    const socket = new WebSocket(TWITCH_IRC_URL);
+    this.socket = socket;
+
+    socket.addEventListener("open", () => {
+      socket.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
+      socket.send("PASS SCHMOOPIIE");
+      socket.send(`NICK justinfan${Math.floor(10000 + Math.random() * 89999)}`);
+      socket.send(`JOIN #${this.channel}`);
+      this.bumpIdle();
+    });
+    socket.addEventListener("message", (ev) => {
+      this.bumpIdle();
+      const data = typeof ev.data === "string" ? ev.data : "";
+      for (const raw of data.split("\r\n")) this.handleLine(raw);
+    });
+    socket.addEventListener("close", () => {
+      if (this.socket === socket) this.scheduleReconnect("Connection closed");
+    });
+    socket.addEventListener("error", () => {
+      // "close" follows; nothing else to do here.
+    });
+  }
+
+  private handleLine(raw: string) {
+    const line = parseIrcLine(raw);
+    if (!line) return;
+    switch (line.command) {
+      case "PING":
+        this.socket?.send(`PONG :${line.params[0] ?? "tmi.twitch.tv"}`);
+        return;
+      case "ROOMSTATE":
+        // Sent once the JOIN succeeded.
+        this.connectedAt = Date.now();
+        this.events.onStatus("CONNECTED", undefined, this.attempts);
+        return;
+      case "RECONNECT":
+        // Twitch asks clients to reconnect before server maintenance.
+        this.socket?.close();
+        return;
+      case "NOTICE":
+        if (/msg_channel_suspended|msg_banned/.test(line.tags["msg-id"] ?? "")) {
+          this.fail(line.params[1] || "Channel unavailable");
+        }
+        return;
+      case "CLEARMSG": {
+        const target = line.tags["target-msg-id"];
+        if (target) this.events.onDeletion({ platform: "twitch", ids: [`twitch:${target}`] });
+        return;
+      }
+      case "CLEARCHAT": {
+        const user = line.params[1];
+        if (user) this.events.onDeletion({ platform: "twitch", username: user });
+        return;
+      }
+      case "PRIVMSG": {
+        const msg = normalizeTwitchPrivmsg(line, this.streamId, this.channel);
+        if (msg && !this.recent.seen(msg.id)) this.events.onMessage(msg);
+        return;
+      }
+    }
+  }
+
+  private bumpIdle() {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = setTimeout(() => this.socket?.close(), IDLE_TIMEOUT_MS);
+  }
+
+  private fail(reason: string) {
+    this.stopped = true;
+    this.socket?.close();
+    this.socket = null;
+    this.events.onStatus("FAILED", reason, this.attempts);
+  }
+
+  private scheduleReconnect(reason: string) {
+    this.socket = null;
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    if (this.stopped) return;
+    if (this.connectedAt && Date.now() - this.connectedAt >= HEALTHY_AFTER_MS) this.attempts = 0;
+    this.connectedAt = 0;
+    if (this.attempts >= MAX_ATTEMPTS) {
+      this.events.onStatus("FAILED", `${reason}; gave up after ${this.attempts} attempts`, this.attempts);
+      return;
+    }
+    const delay = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** Math.max(0, this.attempts - 1));
+    this.events.onStatus("RECONNECTING", reason, this.attempts);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (!this.stopped) this.connect();
+    }, delay);
+  }
+}
