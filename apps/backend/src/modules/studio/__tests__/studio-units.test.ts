@@ -55,3 +55,40 @@ describe("Destination ingest URL validation (SSRF guard)", () => {
   });
 });
 
+describe("Twitch IRC normalization", () => {
+  const raw =
+    "@badges=subscriber/12,premium/1;color=#1E90FF;display-name=Gamer\\s123;emotes=25:4-8;id=abc-123;tmi-sent-ts=1700000000000 " +
+    ":gamer123!gamer123@gamer123.tmi.twitch.tv PRIVMSG #somechannel :W 🔥 Kappa stream";
+
+  it("parses tags, prefix, command and trailing text", () => {
+    const line = parseIrcLine(raw)!;
+    assert.equal(line.command, "PRIVMSG");
+    assert.equal(line.tags["display-name"], "Gamer 123");
+    assert.deepEqual(line.params, ["#somechannel", "W 🔥 Kappa stream"]);
+  });
+
+  it("normalizes to the unified message shape with code-point emote ranges", () => {
+    const msg = normalizeTwitchPrivmsg(parseIrcLine(raw)!, "stream-1", "somechannel")!;
+    assert.equal(msg.id, "twitch:abc-123");
+    assert.equal(msg.platform, "twitch");
+    assert.equal(msg.username, "gamer123");
+    assert.equal(msg.displayName, "Gamer 123");
+    assert.equal(msg.timestamp, new Date(1700000000000).toISOString());
+    assert.deepEqual(msg.badges.map((b) => b.id), ["subscriber", "premium"]);
+    assert.equal(msg.emotes[0].name, "Kappa");
+  });
+
+  it("ignores out-of-range emote positions", () => {
+    assert.deepEqual(parseTwitchEmotes("25:0-99", "hi"), []);
+  });
+
+  it("dedupes ids with bounded memory", () => {
+    const ids = new RecentIds(2);
+    assert.equal(ids.seen("a"), false);
+    assert.equal(ids.seen("a"), true);
+    ids.seen("b");
+    ids.seen("c");
+    assert.equal(ids.seen("a"), false, "oldest evicted");
+  });
+});
+
