@@ -19,6 +19,18 @@ dashboardRouter.get("/past-streams", requireAuth, (req, res, next) => {
   dashboardController.getPastStreams(req, res, next);
 });
 
+dashboardRouter.get("/past-streams/:id", requireAuth, (req, res, next) => {
+  dashboardController.getPastStreamById(req, res, next);
+});
+
+dashboardRouter.patch("/past-streams/:id", requireAuth, (req, res, next) => {
+  dashboardController.updatePastStream(req, res, next);
+});
+
+dashboardRouter.get("/analytics", requireAuth, (req, res, next) => {
+  dashboardController.getAnalytics(req, res, next);
+});
+
 dashboardRouter.get("/scheduled", requireAuth, (req, res, next) => {
   dashboardController.getScheduled(req, res, next);
 });
@@ -30,3 +42,4 @@ dashboardRouter.post("/schedule", requireAuth, (req, res, next) => {
 dashboardRouter.delete("/scheduled/:id", requireAuth, (req, res, next) => {
   dashboardController.cancelScheduled(req, res, next);
 });
+
