@@ -92,3 +92,43 @@ describe("Twitch IRC normalization", () => {
   });
 });
 
+describe("Effects", () => {
+  it("maps presets to explicit values that pass server validation", () => {
+    for (const p of ["natural", "vivid", "cinematic", "warm", "cool", "grayscale", "sepia"] as const) {
+      assert.equal(effectSettingsSchema.safeParse(applyEffectPreset(p)).success, true, p);
+    }
+  });
+
+  it("rejects out-of-range values and arbitrary filter strings", () => {
+    assert.equal(effectSettingsSchema.safeParse({ ...DEFAULT_EFFECT_SETTINGS, brightness: 101 }).success, false);
+    assert.equal(effectSettingsSchema.safeParse({ ...DEFAULT_EFFECT_SETTINGS, brightness: 1.5 }).success, false);
+    assert.equal(effectSettingsSchema.safeParse({ ...DEFAULT_EFFECT_SETTINGS, ffmpeg: "drawtext=..." }).success, false);
+  });
+
+  it("produces OBS Color Correction settings within OBS's ranges", () => {
+    const obs = effectSettingsToObsColorFilter({ ...applyEffectPreset("grayscale"), brightness: 100, contrast: -100 });
+    assert.equal(obs.saturation, -1);
+    assert.equal(obs.brightness, 0.5);
+    assert.equal(obs.contrast, -1);
+    assert.equal(obs.color_multiply, 0xffffffff, "no tint for neutral temperature");
+    const warm = effectSettingsToObsColorFilter(applyEffectPreset("warm"));
+    const b = (warm.color_multiply >>> 16) & 0xff;
+    const r = warm.color_multiply & 0xff;
+    assert.ok(r > b, "warm boosts red relative to blue");
+  });
+
+  it("CSS preview is a no-op when disabled", () => {
+    assert.equal(effectSettingsToCssFilter({ ...applyEffectPreset("vivid"), enabled: false }), "none");
+  });
+});
+
+describe("FFmpeg output parsing", () => {
+  it("parses meter and progress lines", () => {
+    assert.deepEqual(parseLevelLine("lavfi.astats.Overall.Peak_level=-18.06"), { key: "peak", db: -18.06 });
+    assert.deepEqual(parseLevelLine("lavfi.astats.Overall.RMS_level=-inf"), { key: "rms", db: null });
+    assert.equal(parseLevelLine("frame:1 pts:4800"), undefined);
+    assert.deepEqual(parseProgressLine("bitrate=2512.3kbits/s"), { bitrateKbps: 2512 });
+    assert.deepEqual(parseProgressLine("total_size=1048576"), { bytes: 1048576 });
+    assert.equal(parseProgressLine("bitrate=N/A"), null);
+  });
+});
