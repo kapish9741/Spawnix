@@ -79,6 +79,53 @@ export class DashboardController {
       next(error);
     }
   }
+
+  /**
+   * GET /api/v1/dashboard/past-streams/:id
+   */
+  async getPastStreamById(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user?.sub) throw new AuthenticationError("Authentication required");
+      const details = await dashboardService.getPastStreamById(req.user.sub, req.params.id);
+      return sendSuccess(res, details, "Past stream details fetched");
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/dashboard/past-streams/:id
+   */
+  async updatePastStream(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user?.sub) throw new AuthenticationError("Authentication required");
+      const { title, description, thumbnailUrl, streamCategory, tags } = req.body;
+      const updated = await dashboardService.updatePastStream(req.user.sub, req.params.id, {
+        title,
+        description,
+        thumbnailUrl,
+        streamCategory,
+        tags,
+      });
+      return sendSuccess(res, updated, "Stream metadata updated");
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/dashboard/analytics
+   */
+  async getAnalytics(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user?.sub) throw new AuthenticationError("Authentication required");
+      const range = (req.query.range as string) || "30d";
+      const analytics = await dashboardService.getChannelAnalytics(req.user.sub, range);
+      return sendSuccess(res, analytics, "Channel analytics fetched");
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const dashboardController = new DashboardController();
