@@ -36,3 +36,27 @@ watchPartyRouter.post("/", requireAuth, (req, res, next) => {
   watchPartyController.createParty(req, res, next);
 });
 
+// Join a party
+watchPartyRouter.post("/:partyId/join", requireAuth, (req, res, next) => {
+  watchPartyController.joinParty(req, res, next);
+});
+
+// Leave a party
+watchPartyRouter.post("/:partyId/leave", requireAuth, (req, res, next) => {
+  watchPartyController.leaveParty(req, res, next);
+});
+
+// End a party (host only)
+watchPartyRouter.post("/:partyId/end", requireAuth, (req, res, next) => {
+  watchPartyController.endParty(req, res, next);
+});
+
+// Update mute state
+watchPartyRouter.patch("/:partyId/mute", requireAuth, (req, res, next) => {
+  watchPartyController.updateMuteState(req, res, next);
+});
+
+// Update party stream (host only)
+watchPartyRouter.patch("/:partyId/stream", requireAuth, (req, res, next) => {
+  watchPartyController.updateStream(req, res, next);
+});
