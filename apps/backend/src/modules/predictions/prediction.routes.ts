@@ -44,3 +44,12 @@ predictionRouter.post("/:predictionId/enter", requireAuth, limits.predictionEnte
   predictionController.enterPrediction(req, res, next);
 });
 
+// Creator locks prediction
+predictionRouter.post("/:predictionId/lock", requireAuth, (req, res, next) => {
+  predictionController.lockPrediction(req, res, next);
+});
+
+// Creator resolves prediction with winning option
+predictionRouter.post("/:predictionId/resolve", requireAuth, (req, res, next) => {
+  predictionController.resolvePrediction(req, res, next);
+});
