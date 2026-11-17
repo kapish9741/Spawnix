@@ -35,3 +35,17 @@ export function parseMediaPlaylist(text: string): MediaPlaylist {
   return { segments, totalDuration: total, ended: text.includes("#EXT-X-ENDLIST") };
 }
 
+/** The recording's playlist for a stream, or null if nothing was recorded. */
+export async function readVodPlaylist(streamId: string): Promise<{ text: string; playlist: MediaPlaylist } | null> {
+  try {
+    const text = await fs.readFile(storageDriver.getFilePath(streamId, VOD_PLAYLIST), "utf8");
+    return { text, playlist: parseMediaPlaylist(text) };
+  } catch {
+    return null;
+  }
+}
+
+/** Closes an EVENT playlist so players treat it as on-demand. */
+export function withEndList(text: string): string {
+  return text.includes("#EXT-X-ENDLIST") ? text : `${text.trimEnd()}\n#EXT-X-ENDLIST\n`;
+}
