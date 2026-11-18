@@ -17,8 +17,9 @@ const envSchema = z.object({
   MAX_CONNECTIONS_PER_IP: z.coerce.number().int().positive().default(20),
   MAX_CONNECTIONS_PER_USER: z.coerce.number().int().positive().default(5),
   MAX_MESSAGE_BYTES: z.coerce.number().int().positive().default(16384),
-  CHAT_RATE_LIMIT_COUNT: z.coerce.number().int().positive().default(8),
+  CHAT_RATE_LIMIT_COUNT: z.coerce.number().int().positive().default(5),
   CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(10000),
+
   HEARTBEAT_INTERVAL_MS: z.coerce.number().int().positive().default(30000),
   CLIENT_TIMEOUT_MS: z.coerce.number().int().positive().default(90000),
   LOG_LEVEL: z.string().default("info")
