@@ -42,14 +42,34 @@ export class RoomManager {
   }
 
   broadcast(roomId: string, event: object, exceptClientId?: string) {
+    const data = JSON.stringify(event);
+
+    if (roomId === "*" || roomId === "global") {
+      for (const client of this.clients.values()) {
+        if (client.id === exceptClientId) continue;
+        if (client.ws.readyState === 1) client.ws.send(data);
+      }
+      return;
+    }
+
+    const members = this.rooms.get(roomId);
+    if (!members) return;
+
+    for (const clientId of members) {
+      if (clientId === exceptClientId) continue;
+      const client = this.clients.get(clientId);
+      if (client?.ws.readyState === 1) client.ws.send(data);
+    }
+  }
+
+  sendToUserInRoom(roomId: string, userId: string, event: object) {
     const members = this.rooms.get(roomId);
     if (!members) return;
 
     const data = JSON.stringify(event);
     for (const clientId of members) {
-      if (clientId === exceptClientId) continue;
       const client = this.clients.get(clientId);
-      if (client?.ws.readyState === 1) client.ws.send(data);
+      if (client?.user.id === userId && client.ws.readyState === 1) client.ws.send(data);
     }
   }
 
