@@ -41,3 +41,19 @@ clipRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
+clipRouter.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    return sendSuccess(res, await clipService.view(idParams.parse(req.params).id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+clipRouter.delete("/:id", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await clipService.remove(userId(req), idParams.parse(req.params).id);
+    return sendSuccess(res, { ok: true }, "Clip deleted");
+  } catch (error) {
+    next(error);
+  }
+});
