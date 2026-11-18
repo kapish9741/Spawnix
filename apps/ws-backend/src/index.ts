@@ -116,6 +116,50 @@ async function authorizeRoomJoin(user: AuthUser, roomId: string): Promise<string
   return "Unknown room";
 }
 
+// partyId -> host + active flag. Host never changes; the TTL bounds how long an ended party
+// keeps accepting sync events on this node.
+const PARTY_CACHE_TTL_MS = 30_000;
+const partyInfoCache = new Map<string, { hostId: string; active: boolean; expiresAt: number }>();
+async function partyInfo(partyId: string): Promise<{ hostId: string; active: boolean } | null> {
+  const cached = partyInfoCache.get(partyId);
+  if (cached && cached.expiresAt > Date.now()) return cached;
+  const party = await prisma.watchParty.findUnique({ where: { id: partyId }, select: { hostId: true, status: true } });
+  if (!party) return null;
+  const info = { hostId: party.hostId, active: party.status === "ACTIVE", expiresAt: Date.now() + PARTY_CACHE_TTL_MS };
+  if (partyInfoCache.size > 10_000) partyInfoCache.clear();
+  partyInfoCache.set(partyId, info);
+  return info;
+}
+
+/** Membership is granted by the REST joinParty (which enforces invite codes); the socket only checks it. */
+async function isActivePartyMember(userId: string, partyId: string): Promise<boolean> {
+  const member = await prisma.watchPartyMember.findFirst({
+    where: { partyId, userId, leftAt: null, party: { status: "ACTIVE" } },
+    select: { id: true },
+  });
+  return member !== null;
+}
+
+// creatorUserId -> current live streamId (null = offline). Kept fresh by stream.started/ended
+// bus events; the TTL bounds staleness if an event is ever missed.
+const LIVE_STREAM_CACHE_TTL_MS = 30_000;
+const liveStreamCache = new Map<string, { streamId: string | null; expiresAt: number }>();
+async function liveStreamIdForRoom(roomId: string): Promise<string | null> {
+  const creatorUserId = parseChannelRoomId(roomId);
+  if (!creatorUserId) return null;
+  const cached = liveStreamCache.get(creatorUserId);
+  if (cached && cached.expiresAt > Date.now()) return cached.streamId;
+  const stream = await prisma.stream.findFirst({
+    where: { status: "LIVE", creatorProfile: { userId: creatorUserId } },
+    orderBy: { startedAt: "desc" },
+    select: { id: true },
+  });
+  const streamId = stream?.id ?? null;
+  if (liveStreamCache.size > 10_000) liveStreamCache.clear();
+  liveStreamCache.set(creatorUserId, { streamId, expiresAt: Date.now() + LIVE_STREAM_CACHE_TTL_MS });
+  return streamId;
+}
+
 
 const ipConnections = new Map<string, number>();
 const userConnections = new Map<string, number>();
