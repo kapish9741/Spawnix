@@ -5,6 +5,8 @@ export interface BusMessage {
   roomId: string;
   event: object;
   origin?: string;
+  /** Deliver only to this user's sockets in roomId (e.g. WebRTC signalling). */
+  targetUserId?: string;
 }
 
 export class PubSubBus {
@@ -17,12 +19,12 @@ export class PubSubBus {
     this.publisher = new Redis(redisUrl, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
-      retryStrategy: () => null
+      retryStrategy: (attempt: number) => Math.min(attempt * 200, 5000)
     });
     this.subscriber = new Redis(redisUrl, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
-      retryStrategy: () => null
+      retryStrategy: (attempt: number) => Math.min(attempt * 200, 5000)
     });
 
     this.publisher.on("error", (err: Error) => {

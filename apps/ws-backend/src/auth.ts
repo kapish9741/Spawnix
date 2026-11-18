@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { jwtVerify, type JWTPayload } from "jose";
 import { config } from "./config.js";
 import type { AuthUser, Role } from "./types.js";
@@ -32,6 +33,16 @@ export async function authenticate(token: string): Promise<AuthUser> {
   return {
     id: payload.sub,
     username: typeof payload.username === "string" ? payload.username : payload.sub,
-    roles: roles.length ? roles : ["user"]
+    roles: roles.length ? roles : ["user"],
+    isGuest: false
+  };
+}
+
+export function createGuest(): AuthUser {
+  return {
+    id: `guest:${crypto.randomUUID()}`,
+    username: "guest",
+    roles: [],
+    isGuest: true
   };
 }
