@@ -65,6 +65,57 @@ async function senderCard(userId: string, username: string) {
 }
 const rooms = new RoomManager();
 const bus = new PubSubBus(config.REDIS_URL);
+const presence = new PresenceTracker(redis, (roomId) => rooms.roomSize(roomId));
+
+// Viewer counts are broadcast at most once per interval per room, so join/leave
+// storms in big channels cost one Redis count + one fan-out instead of thousands.
+const VIEWER_BROADCAST_INTERVAL_MS = 2000;
+const dirtyRooms = new Set<string>();
+function markViewersDirty(roomId: string) {
+  dirtyRooms.add(roomId);
+}
+const viewerBroadcast = setInterval(() => {
+  const batch = Array.from(dirtyRooms);
+  dirtyRooms.clear();
+  for (const roomId of batch) {
+    void presence.count(roomId).then((viewers) =>
+      bus.publish({ roomId, event: { type: "presence.viewers", payload: { roomId, viewers } } })
+    );
+  }
+}, VIEWER_BROADCAST_INTERVAL_MS);
+
+// Channel rooms must belong to a real, non-banned user. Cached briefly to keep joins cheap.
+const CHANNEL_CACHE_TTL_MS = 60_000;
+const channelExistsCache = new Map<string, { ok: boolean; expiresAt: number }>();
+async function channelExists(creatorUserId: string): Promise<boolean> {
+  const cached = channelExistsCache.get(creatorUserId);
+  if (cached && cached.expiresAt > Date.now()) return cached.ok;
+  const user = await prisma.user.findUnique({ where: { id: creatorUserId }, select: { status: true } });
+  const ok = Boolean(user && user.status !== "BANNED");
+  if (channelExistsCache.size > 10_000) channelExistsCache.clear();
+  channelExistsCache.set(creatorUserId, { ok, expiresAt: Date.now() + CHANNEL_CACHE_TTL_MS });
+  return ok;
+}
+
+/** Validates a room.join target. Returns an error message, or null if allowed. */
+async function authorizeRoomJoin(user: AuthUser, roomId: string): Promise<string | null> {
+  const creatorUserId = parseChannelRoomId(roomId);
+  if (creatorUserId) {
+    return (await channelExists(creatorUserId)) ? null : "Channel not found";
+  }
+  // Studio control room: only the creator themself.
+  const studioOwner = parseStudioRoomId(roomId);
+  if (studioOwner) {
+    return !user.isGuest && user.id === studioOwner ? null : "Not allowed";
+  }
+  // Watch-party rooms (legacy room.join path): same membership rule as party.join.
+  if (roomId.startsWith("party:")) {
+    if (user.isGuest) return "Not allowed";
+    return (await isActivePartyMember(user.id, roomId.slice("party:".length))) ? null : "Not a member of this watch party";
+  }
+  return "Unknown room";
+}
+
 
 const ipConnections = new Map<string, number>();
 const userConnections = new Map<string, number>();
