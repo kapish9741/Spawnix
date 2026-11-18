@@ -5,17 +5,37 @@ import { Redis } from "ioredis";
 
 import { config } from "./config.js";
 import { logger } from "./logger.js";
-import { authenticate } from "./auth.js";
+import { authenticate, createGuest } from "./auth.js";
 import { parseEvent } from "./protocol.js";
 import { FixedWindowRateLimiter } from "./ratelimit.js";
 import { RoomManager } from "./rooms.js";
 import { PubSubBus } from "./pubsub.js";
+import { PresenceTracker } from "./presence.js";
+import {
+  activeRestriction,
+  applyModerationBusEvent,
+  canModerateRoom,
+  deleteMessage,
+  liftRestriction,
+  moderationTargetError,
+  restrictUser,
+  restrictionMessage,
+} from "./moderation.js";
 import type { ClientMeta, AuthUser } from "./types.js";
+import { prisma, XpAction } from "@repo/db";
+import { XpEngine } from "@repo/xp-engine";
+import {
+  calculateLevelFromXp,
+  XP_PER_CHAT_MESSAGE,
+  CHAT_XP_COOLDOWN_SECONDS,
+  parseChannelRoomId,
+  parseStudioRoomId,
+} from "@repo/common";
 
 const redis = new Redis(config.REDIS_URL, {
   lazyConnect: true,
   maxRetriesPerRequest: 1,
-  retryStrategy: () => null
+  retryStrategy: (attempt: number) => Math.min(attempt * 200, 5000)
 });
 redis.on("error", (err: Error) => {
   logger.warn({ error: err.message }, "Redis connection error (rate limiter running in memory mode)");
@@ -23,6 +43,26 @@ redis.on("error", (err: Error) => {
 void redis.connect().catch(() => {});
 
 const limiter = new FixedWindowRateLimiter(redis, "spawnix:rl");
+const xpEngine = new XpEngine({ redis, prisma });
+
+// Display name/avatar for chat messages. Bounded, 60s TTL: profile edits show up within a minute.
+const SENDER_CARD_TTL_MS = 60_000;
+const senderCards = new Map<string, { at: number; displayName: string; avatarUrl: string | null }>();
+async function senderCard(userId: string, username: string) {
+  const hit = senderCards.get(userId);
+  if (hit && Date.now() - hit.at < SENDER_CARD_TTL_MS) return hit;
+  let displayName = username;
+  let avatarUrl: string | null = null;
+  try {
+    const profile = await prisma.profile.findUnique({ where: { userId }, select: { displayName: true, avatarUrl: true } });
+    displayName = profile?.displayName || username;
+    avatarUrl = profile?.avatarUrl ?? null;
+  } catch {}
+  if (senderCards.size > 50_000) senderCards.clear();
+  const card = { at: Date.now(), displayName, avatarUrl };
+  senderCards.set(userId, card);
+  return card;
+}
 const rooms = new RoomManager();
 const bus = new PubSubBus(config.REDIS_URL);
 
