@@ -160,9 +160,66 @@ async function liveStreamIdForRoom(roomId: string): Promise<string | null> {
   return streamId;
 }
 
+const GUEST_ALLOWED_EVENTS = new Set(["room.join", "room.leave", "presence.ping"]);
 
 const ipConnections = new Map<string, number>();
 const userConnections = new Map<string, number>();
+const lastChatXp = new Map<string, number>();
+// Keyed by `${userId}:${roomId}`.
+const lastChatMessageByUser = new Map<string, { text: string; timestamp: number }>();
+const DUPLICATE_WINDOW_MS = 5000;
+
+// Drop entries that can no longer affect a decision so these maps stay bounded.
+const chatStatePrune = setInterval(() => {
+  const now = Date.now();
+  for (const [k, t] of lastChatXp) if (now - t >= CHAT_XP_COOLDOWN_SECONDS * 1000) lastChatXp.delete(k);
+  for (const [k, m] of lastChatMessageByUser) if (now - m.timestamp >= DUPLICATE_WINDOW_MS) lastChatMessageByUser.delete(k);
+}, 60_000);
+
+interface CachedTopUser {
+  userId: string;
+  rank: number;
+  username: string;
+  level: number;
+}
+let cachedTop3: CachedTopUser[] = [];
+
+async function refreshTop3Cache() {
+  try {
+    const raw = await redis.get("spawnix:leaderboard:top3");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        cachedTop3 = parsed.map((u: any, idx: number) => ({
+          userId: u.userId,
+          rank: u.rank ?? (idx + 1),
+          username: u.username,
+          level: u.level ?? 1,
+        }));
+        return;
+      }
+    }
+  } catch {}
+
+  try {
+    const profiles = await prisma.profile.findMany({
+      orderBy: [{ xp: "desc" }, { createdAt: "asc" }],
+      take: 3,
+      include: { user: true },
+    });
+    cachedTop3 = profiles.map((p, idx) => ({
+      userId: p.userId,
+      rank: idx + 1,
+      username: p.user.username,
+      level: p.level,
+    }));
+  } catch (err) {
+    logger.warn({ error: err instanceof Error ? err.message : err }, "Failed to load Top 3 cache");
+  }
+}
+void refreshTop3Cache();
+setInterval(() => void refreshTop3Cache(), 30000);
+
 
 function getIp(req: http.IncomingMessage): string {
   const forwarded = req.headers["x-forwarded-for"];
