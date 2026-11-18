@@ -142,3 +142,27 @@ export async function deleteMessage(actor: AuthUser, roomId: string, messageId: 
   return msg.userId;
 }
 
+/** Keeps this node's caches in step with moderation changes made on other nodes or via the REST API. */
+export function applyModerationBusEvent(roomId: string, event: { type?: unknown; payload?: any }): void {
+  const p = event.payload;
+  if (!p || typeof p.userId !== "string") return;
+  switch (event.type) {
+    case "chat.user_banned":
+    case "chat.user_timed_out":
+      remember(restrictionCache, `${roomId}:${p.userId}`, {
+        value: {
+          type: event.type === "chat.user_banned" ? "BAN" : "TIMEOUT",
+          expiresAt: typeof p.expiresAt === "number" ? p.expiresAt : null,
+        },
+      });
+      return;
+    case "chat.user_unbanned":
+      remember(restrictionCache, `${roomId}:${p.userId}`, { value: null });
+      return;
+    case "chat.moderators_updated": {
+      const ownerId = parseChannelRoomId(roomId);
+      if (ownerId) remember(channelModCache, `${ownerId}:${p.userId}`, { ok: Boolean(p.isModerator) });
+      return;
+    }
+  }
+}
