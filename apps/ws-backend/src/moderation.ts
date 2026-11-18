@@ -37,3 +37,51 @@ async function isChannelModerator(channelOwnerId: string, userId: string): Promi
   return row !== null;
 }
 
+/** Channel owner, a moderator they appointed, or a platform moderator/admin. */
+export async function canModerateRoom(user: AuthUser, roomId: string): Promise<boolean> {
+  if (user.isGuest) return false;
+  if (isPlatformModerator(user)) return true;
+  const ownerId = parseChannelRoomId(roomId);
+  if (!ownerId) return false;
+  return ownerId === user.id || isChannelModerator(ownerId, user.id);
+}
+
+/**
+ * Whether `actor` may ban/timeout `targetUserId` in `roomId`. Nobody can act on themselves, the
+ * channel owner, or platform staff; channel moderators can't act on each other (only the owner can).
+ */
+export async function moderationTargetError(actor: AuthUser, roomId: string, targetUserId: string): Promise<string | null> {
+  if (targetUserId === actor.id) return "You can't moderate yourself";
+  const ownerId = parseChannelRoomId(roomId);
+  if (ownerId && targetUserId === ownerId) return "You can't moderate the channel owner";
+
+  const target = await prisma.user.findUnique({ where: { id: targetUserId }, select: { role: true } });
+  if (!target) return "User not found";
+  if (target.role === "MODERATOR" || target.role === "ADMIN") {
+    return isPlatformModerator(actor) ? null : "You can't moderate platform staff";
+  }
+  if (ownerId && actor.id !== ownerId && !isPlatformModerator(actor) && (await isChannelModerator(ownerId, targetUserId))) {
+    return "Only the channel owner can moderate other moderators";
+  }
+  return null;
+}
+
+/** The user's active ban/timeout in this room, or null. */
+export async function activeRestriction(roomId: string, userId: string): Promise<Restriction | null> {
+  const key = `${roomId}:${userId}`;
+  const hit = restrictionCache.get(key);
+  let value: Restriction | null;
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+    value = hit.value;
+  } else {
+    const row = await prisma.chatRestriction.findUnique({
+      where: { roomId_userId: { roomId, userId } },
+      select: { type: true, expiresAt: true },
+    });
+    value = row ? { type: row.type === "BAN" ? "BAN" : "TIMEOUT", expiresAt: row.expiresAt?.getTime() ?? null } : null;
+    remember(restrictionCache, key, { value });
+  }
+  if (value && value.expiresAt !== null && value.expiresAt <= Date.now()) return null;
+  return value;
+}
+
