@@ -85,3 +85,60 @@ export async function activeRestriction(roomId: string, userId: string): Promise
   return value;
 }
 
+export function restrictionMessage(r: Restriction): string {
+  if (r.type === "BAN") return "You are banned from this chat";
+  const seconds = Math.max(1, Math.ceil(((r.expiresAt ?? Date.now()) - Date.now()) / 1000));
+  const human = seconds >= 3600 ? `${Math.ceil(seconds / 3600)}h` : seconds >= 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}s`;
+  return `You are timed out for ${human}`;
+}
+
+/** Persists a ban/timeout and its audit-log entry. Returns the restriction to broadcast. */
+export async function restrictUser(
+  actor: AuthUser,
+  roomId: string,
+  targetUserId: string,
+  type: "BAN" | "TIMEOUT",
+  durationSeconds?: number,
+  reason?: string
+): Promise<Restriction> {
+  const expiresAt = type === "TIMEOUT" && durationSeconds ? new Date(Date.now() + durationSeconds * 1000) : null;
+  await prisma.$transaction([
+    prisma.chatRestriction.upsert({
+      where: { roomId_userId: { roomId, userId: targetUserId } },
+      create: { roomId, userId: targetUserId, type, expiresAt, reason, createdById: actor.id },
+      update: { type, expiresAt, reason, createdById: actor.id, createdAt: new Date() },
+    }),
+    prisma.moderationAction.create({
+      data: { moderatorId: actor.id, targetUserId, roomId, action: type, reason, durationSeconds: durationSeconds ?? null },
+    }),
+  ]);
+  const restriction: Restriction = { type, expiresAt: expiresAt?.getTime() ?? null };
+  remember(restrictionCache, `${roomId}:${targetUserId}`, { value: restriction });
+  return restriction;
+}
+
+export async function liftRestriction(actor: AuthUser, roomId: string, targetUserId: string): Promise<boolean> {
+  const removed = await prisma.chatRestriction.deleteMany({ where: { roomId, userId: targetUserId } });
+  remember(restrictionCache, `${roomId}:${targetUserId}`, { value: null });
+  if (removed.count === 0) return false;
+  await prisma.moderationAction.create({
+    data: { moderatorId: actor.id, targetUserId, roomId, action: "UNBAN" },
+  });
+  return true;
+}
+
+export async function deleteMessage(actor: AuthUser, roomId: string, messageId: string): Promise<string | null> {
+  const msg = await prisma.chatMessage.findFirst({
+    where: { id: messageId, roomId, isDeleted: false },
+    select: { userId: true },
+  });
+  if (!msg) return null;
+  await prisma.$transaction([
+    prisma.chatMessage.update({ where: { id: messageId }, data: { isDeleted: true, deletedAt: new Date() } }),
+    prisma.moderationAction.create({
+      data: { moderatorId: actor.id, targetUserId: msg.userId, roomId, action: "DELETE_MESSAGE", reason: messageId },
+    }),
+  ]);
+  return msg.userId;
+}
+
