@@ -22,8 +22,9 @@ const Leave = envelope.extend({
 const ChatSend = envelope.extend({
   type: z.literal("chat.send"),
   roomId: RoomId,
-  message: z.string().trim().min(1).max(1000)
+  message: z.string().trim().min(1).max(500)
 });
+
 
 const ChatDelete = envelope.extend({
   type: z.literal("chat.delete"),
@@ -35,11 +36,19 @@ const Timeout = envelope.extend({
   type: z.literal("chat.timeout"),
   roomId: RoomId,
   userId: z.string().min(1).max(128),
-  durationSeconds: z.number().int().min(1).max(60 * 60 * 24 * 30)
+  durationSeconds: z.number().int().min(1).max(60 * 60 * 24 * 30),
+  reason: z.string().trim().max(200).optional()
 });
 
 const Ban = envelope.extend({
   type: z.literal("chat.ban"),
+  roomId: RoomId,
+  userId: z.string().min(1).max(128),
+  reason: z.string().trim().max(200).optional()
+});
+
+const Unban = envelope.extend({
+  type: z.literal("chat.unban"),
   roomId: RoomId,
   userId: z.string().min(1).max(128)
 });
@@ -48,8 +57,44 @@ const Ping = envelope.extend({
   type: z.literal("presence.ping")
 });
 
+// Watch Party events
+const PartyJoin = envelope.extend({
+  type: z.literal("party.join"),
+  partyId: z.string().min(1).max(128),
+});
+
+const PartyLeave = envelope.extend({
+  type: z.literal("party.leave"),
+  partyId: z.string().min(1).max(128),
+});
+
+const PartyChat = envelope.extend({
+  type: z.literal("party.chat"),
+  partyId: z.string().min(1).max(128),
+  message: z.string().trim().min(1).max(500),
+});
+
+const PartyVoiceSignal = envelope.extend({
+  type: z.literal("party.voice_signal"),
+  partyId: z.string().min(1).max(128),
+  targetUserId: z.string().min(1).max(128),
+  signalType: z.enum(["offer", "answer", "ice-candidate"]),
+  signalData: z.any(),
+});
+
+const PartySync = envelope.extend({
+  type: z.literal("party.sync"),
+  partyId: z.string().min(1).max(128),
+  action: z.enum(["play", "pause", "seek", "change_stream"]),
+  timestamp: z.number().optional(),
+  streamId: z.string().max(128).optional(),
+  streamTitle: z.string().max(200).optional(),
+  hlsUrl: z.string().max(512).regex(/^https?:\/\//i).optional(),
+});
+
 const EventSchema = z.discriminatedUnion("type", [
-  Join, Leave, ChatSend, ChatDelete, Timeout, Ban, Ping
+  Join, Leave, ChatSend, ChatDelete, Timeout, Ban, Unban, Ping,
+  PartyJoin, PartyLeave, PartyChat, PartyVoiceSignal, PartySync,
 ]);
 
 export function parseEvent(raw: string, maxBytes: number): ClientEvent & { requestId?: string } {
