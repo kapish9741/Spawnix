@@ -664,8 +664,12 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
       }
 
       if (event.type === "chat.delete") {
-        if (!isModerator(user)) {
+        if (!(await canModerateRoom(user, event.roomId))) {
           rooms.send(client, errorEvent("Moderator permission required", requestId));
+          return;
+        }
+        if ((await deleteMessage(user, event.roomId, event.messageId)) === null) {
+          rooms.send(client, errorEvent("Message not found", requestId));
           return;
         }
 
@@ -683,11 +687,39 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
         return;
       }
 
-      if (event.type === "chat.timeout" || event.type === "chat.ban") {
-        if (!isModerator(user)) {
+      if (event.type === "chat.timeout" || event.type === "chat.ban" || event.type === "chat.unban") {
+        if (!(await canModerateRoom(user, event.roomId))) {
           rooms.send(client, errorEvent("Moderator permission required", requestId));
           return;
         }
+
+        if (event.type === "chat.unban") {
+          if (!(await liftRestriction(user, event.roomId, event.userId))) {
+            rooms.send(client, errorEvent("That user isn't banned or timed out here", requestId));
+            return;
+          }
+          await bus.publish({
+            roomId: event.roomId,
+            event: { type: "chat.user_unbanned", payload: { userId: event.userId, moderatorId: user.id, createdAt: Date.now() } },
+          });
+          return;
+        }
+
+        const denied = await moderationTargetError(user, event.roomId, event.userId);
+        if (denied) {
+          rooms.send(client, errorEvent(denied, requestId));
+          return;
+        }
+
+        const isTimeout = event.type === "chat.timeout";
+        const restriction = await restrictUser(
+          user,
+          event.roomId,
+          event.userId,
+          isTimeout ? "TIMEOUT" : "BAN",
+          isTimeout ? event.durationSeconds : undefined,
+          event.reason
+        );
 
         await bus.publish({
           roomId: event.roomId,
