@@ -523,6 +523,29 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
           return;
         }
 
+        const restriction = await activeRestriction(event.roomId, user.id);
+        if (restriction) {
+          rooms.send(client, errorEvent(restrictionMessage(restriction), requestId));
+          return;
+        }
+
+        // Duplicate message protection: block exact same text sent within 5 seconds by the same user in the same room
+        const trimmedMessage = event.message.trim();
+        const dupKey = `${user.id}:${event.roomId}`;
+        const lastMsg = lastChatMessageByUser.get(dupKey);
+        const now = Date.now();
+        if (
+          lastMsg &&
+          lastMsg.text.toLowerCase() === trimmedMessage.toLowerCase() &&
+          now - lastMsg.timestamp < DUPLICATE_WINDOW_MS
+        ) {
+          rooms.send(
+            client,
+            errorEvent("Duplicate message. Please wait before sending the same message again.", requestId)
+          );
+          return;
+        }
+
         const allowed = await limiter.consume(
           `chat:${user.id}:${event.roomId}`,
           config.CHAT_RATE_LIMIT_COUNT,
@@ -533,8 +556,55 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
           rooms.send(client, errorEvent("You are sending messages too quickly", requestId));
           return;
         }
+        lastChatMessageByUser.set(dupKey, { text: trimmedMessage, timestamp: now });
 
-        // Persist chat messages in your API/database before publishing in production.
+        // Persist chat message and award chat XP
+        const messageId = crypto.randomUUID();
+        const streamId = await liveStreamIdForRoom(event.roomId).catch(() => null);
+
+        void prisma.chatMessage.create({
+          data: {
+            id: messageId,
+            roomId: event.roomId,
+            streamId,
+            userId: user.id,
+            message: event.message,
+          },
+        }).catch((err: unknown) => {
+          logger.warn({ error: err instanceof Error ? err.message : err }, "Failed to persist chat message");
+        });
+
+        // Sender card from a short-lived per-node cache (no DB query per message);
+        // XP/level from the shared XP engine (one atomic Redis script, no DB writes).
+        const card = await senderCard(user.id, user.username);
+        const senderDisplayName = card.displayName;
+        const senderAvatarUrl = card.avatarUrl;
+        let senderXp = 0;
+        let senderLevel = 1;
+        let leveledUp = false;
+        let xpAwarded = 0;
+
+        try {
+          const lastXp = lastChatXp.get(user.id) ?? 0;
+          if (now - lastXp >= CHAT_XP_COOLDOWN_SECONDS * 1000) {
+            lastChatXp.set(user.id, now);
+            const award = await xpEngine.award(user.id, XP_PER_CHAT_MESSAGE, XpAction.CHAT_MESSAGE);
+            xpAwarded = award.xpAwarded;
+            senderXp = award.newXp;
+            senderLevel = award.currentLevel;
+            leveledUp = award.leveledUp;
+          } else {
+            senderXp = (await xpEngine.score(user.id)) ?? 0;
+            senderLevel = calculateLevelFromXp(senderXp);
+          }
+        } catch (err) {
+          logger.warn({ error: err instanceof Error ? err.message : err }, "Chat XP award failed");
+        }
+
+        // Zero-DB lookup for Top 3 sender badge
+        const topUser = cachedTop3.find((t) => t.userId === user.id);
+        const topRank = topUser ? topUser.rank : undefined;
+
         const message = {
           type: "chat.message",
           payload: {
