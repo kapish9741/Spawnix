@@ -724,19 +724,204 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
         await bus.publish({
           roomId: event.roomId,
           event: {
-            type: event.type === "chat.timeout"
-              ? "chat.user_timed_out"
-              : "chat.user_banned",
+            type: isTimeout ? "chat.user_timed_out" : "chat.user_banned",
             payload: {
               userId: event.userId,
               moderatorId: user.id,
-              ...(event.type === "chat.timeout"
-                ? { durationSeconds: event.durationSeconds }
-                : {}),
+              ...(isTimeout ? { durationSeconds: event.durationSeconds } : {}),
+              expiresAt: restriction.expiresAt,
               createdAt: Date.now()
             }
           }
         });
+        return;
+      }
+
+      // ────────────────────────────────────────────────────────────────────────
+      //                         Watch Party Events
+      // ────────────────────────────────────────────────────────────────────────
+
+      if (event.type === "party.join") {
+        const partyRoom = `party:${event.partyId}`;
+        if (!(await isActivePartyMember(user.id, event.partyId))) {
+          rooms.send(client, errorEvent("Not a member of this watch party", requestId));
+          return;
+        }
+        rooms.join(client, partyRoom);
+
+        // Fetch user profile for display
+        let displayName = user.username;
+        let avatarUrl: string | null = null;
+        let level = 1;
+        try {
+          const profile = await prisma.profile.findUnique({
+            where: { userId: user.id },
+          });
+          displayName = profile?.displayName || user.username;
+          avatarUrl = profile?.avatarUrl || null;
+          level = profile?.level ?? 1;
+        } catch {}
+
+        await bus.publish({
+          roomId: partyRoom,
+          event: {
+            type: "party.member_joined",
+            payload: {
+              partyId: event.partyId,
+              userId: user.id,
+              username: user.username,
+              displayName,
+              avatarUrl,
+              level,
+              viewers: rooms.roomSize(partyRoom),
+              createdAt: Date.now(),
+            },
+          },
+        });
+
+        rooms.send(client, {
+          type: "party.joined",
+          requestId,
+          payload: {
+            partyId: event.partyId,
+            viewers: rooms.roomSize(partyRoom),
+          },
+        });
+        return;
+      }
+
+      if (event.type === "party.leave") {
+        const partyRoom = `party:${event.partyId}`;
+        if (!rooms.has(client, partyRoom)) return;
+        rooms.leave(client, partyRoom);
+
+        await bus.publish({
+          roomId: partyRoom,
+          event: {
+            type: "party.member_left",
+            payload: {
+              partyId: event.partyId,
+              userId: user.id,
+              username: user.username,
+              viewers: rooms.roomSize(partyRoom),
+              createdAt: Date.now(),
+            },
+          },
+        });
+
+        rooms.send(client, {
+          type: "party.left",
+          requestId,
+          payload: { partyId: event.partyId },
+        });
+        return;
+      }
+
+      if (event.type === "party.chat") {
+        const partyRoom = `party:${event.partyId}`;
+        if (!rooms.has(client, partyRoom)) {
+          rooms.send(client, errorEvent("Join the watch party before sending messages", requestId));
+          return;
+        }
+
+        let displayName = user.username;
+        let avatarUrl: string | null = null;
+        let level = 1;
+        try {
+          const profile = await prisma.profile.findUnique({
+            where: { userId: user.id },
+          });
+          displayName = profile?.displayName || user.username;
+          avatarUrl = profile?.avatarUrl || null;
+          level = profile?.level ?? 1;
+        } catch {}
+
+        const messageId = crypto.randomUUID();
+
+        await bus.publish({
+          roomId: partyRoom,
+          event: {
+            type: "party.chat_message",
+            payload: {
+              id: messageId,
+              partyId: event.partyId,
+              userId: user.id,
+              username: user.username,
+              displayName,
+              avatarUrl,
+              level,
+              message: event.message,
+              createdAt: Date.now(),
+            },
+          },
+        });
+
+        rooms.send(client, {
+          type: "party.chat_sent",
+          requestId,
+          payload: { accepted: true, messageId },
+        });
+        return;
+      }
+
+      if (event.type === "party.voice_signal") {
+        const partyRoom = `party:${event.partyId}`;
+        if (!rooms.has(client, partyRoom)) {
+          rooms.send(client, errorEvent("Join the watch party first", requestId));
+          return;
+        }
+
+        // Relay WebRTC signal to the target user only, via the bus so it reaches members on other nodes.
+        await bus.publish({
+          roomId: partyRoom,
+          targetUserId: event.targetUserId,
+          event: {
+            type: "party.voice_signal",
+            payload: {
+              partyId: event.partyId,
+              fromUserId: user.id,
+              fromUsername: user.username,
+              signalType: event.signalType,
+              signalData: event.signalData,
+            },
+          },
+        });
+        return;
+      }
+
+      if (event.type === "party.sync") {
+        const partyRoom = `party:${event.partyId}`;
+        if (!rooms.has(client, partyRoom)) {
+          rooms.send(client, errorEvent("Join the watch party first", requestId));
+          return;
+        }
+
+        // Playback and stream changes are host-only, matching the REST updatePartyStream rule.
+        const info = await partyInfo(event.partyId);
+        if (!info?.active || info.hostId !== user.id) {
+          rooms.send(client, errorEvent("Only the host can control playback", requestId));
+          return;
+        }
+
+        // Broadcast play state sync to all party members
+        await bus.publish({
+          roomId: partyRoom,
+          event: {
+            type: "party.sync_state",
+            payload: {
+              partyId: event.partyId,
+              userId: user.id,
+              username: user.username,
+              action: event.action,
+              timestamp: event.timestamp,
+              streamId: event.streamId,
+              streamTitle: event.streamTitle,
+              hlsUrl: event.hlsUrl,
+              createdAt: Date.now(),
+            },
+          },
+        });
+        return;
       }
     } catch (error) {
       logger.debug({
