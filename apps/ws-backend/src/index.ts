@@ -608,11 +608,16 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
         const message = {
           type: "chat.message",
           payload: {
-            id: crypto.randomUUID(),
+            id: messageId,
             roomId: event.roomId,
             userId: user.id,
             username: user.username,
+            displayName: senderDisplayName,
+            avatarUrl: senderAvatarUrl,
             message: event.message,
+            userLevel: senderLevel,
+            userXp: senderXp,
+            topRank,
             createdAt: Date.now()
           }
         };
@@ -623,10 +628,37 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
           event: message
         });
 
+
+        // Broadcast level-up announcement if user reached a new milestone level
+        if (leveledUp) {
+          await bus.publish({
+            roomId: event.roomId,
+            event: {
+              type: "chat.message",
+              payload: {
+                id: crypto.randomUUID(),
+                roomId: event.roomId,
+                userId: "system",
+                username: "SpawniX Bot",
+                message: `⭐ Congratulations @${user.username} for reaching Level ${senderLevel}!`,
+                isSystem: true,
+                createdAt: Date.now()
+              }
+            }
+          });
+        }
+
         rooms.send(client, {
           type: "chat.sent",
           requestId,
-          payload: { accepted: true, messageId: message.payload.id }
+          payload: {
+            accepted: true,
+            messageId,
+            xpAwarded,
+            currentLevel: senderLevel,
+            totalXp: senderXp,
+            leveledUp,
+          }
         });
         return;
       }
