@@ -1,3 +1,24 @@
+import type {
+  ChannelDto,
+  ClipDto,
+  ModerationStateDto,
+  NotificationPageDto,
+  VodDto,
+  ChatSourceStatusPayload,
+  DestinationPlatform,
+  EffectSettings,
+  LiveChannelSummaryDto,
+  StreamDestinationDto,
+  StudioAudioMonitorStatusPayload,
+} from "@repo/common";
+
+export interface StudioStateDto {
+  destinations: StreamDestinationDto[];
+  audioMonitor: StudioAudioMonitorStatusPayload | null;
+  chatSources: ChatSourceStatusPayload[];
+  effects: EffectSettings;
+}
+
 export function getDynamicApiBase(): string {
   if (typeof window !== "undefined" && window.location.port !== "3002") {
     return window.location.origin;
@@ -38,8 +59,22 @@ export function subscribeNetworkLogs(listener: LogListener) {
   };
 }
 
+const SECRET_FIELDS = new Set(["password", "streamKey", "accessToken", "refreshToken", "hlsUrl", "embedUrl", "webrtcUrl"]);
+
+/** Strips credentials (stream keys, tokens, key-bearing URLs) before anything reaches the in-app network log. */
+export function redactSecrets(value: unknown, depth = 0): unknown {
+  if (depth > 6 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((v) => redactSecrets(v, depth + 1));
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    out[k] = SECRET_FIELDS.has(k) && v ? "[redacted]" : redactSecrets(v, depth + 1);
+  }
+  return out;
+}
+
 function broadcastLog(log: NetworkLogItem) {
-  logListeners.forEach((l) => l(log));
+  const safe = { ...log, requestBody: redactSecrets(log.requestBody), responseBody: redactSecrets(log.responseBody) };
+  logListeners.forEach((l) => l(safe));
 }
 
 export const LOCAL_STORAGE_TOKEN = "spawnix_dev_token";
