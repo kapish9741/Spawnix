@@ -1017,8 +1017,14 @@ await bus.start((message) => {
   }
   // Never trust messages from clients as authority.
   // Redis should be ACL-protected and only trusted internal services should publish.
+  applyModerationBusEvent(message.roomId, message.event as { type?: unknown; payload?: unknown });
+  if (message.targetUserId) {
+    rooms.sendToUserInRoom(message.roomId, message.targetUserId, message.event);
+    return;
+  }
   rooms.broadcast(message.roomId, message.event, message.origin);
 });
+
 
 server.listen(config.PORT, config.HOST, () => {
   logger.info({ port: config.PORT, host: config.HOST }, "SpawniX WebSocket server listening");
@@ -1028,6 +1034,13 @@ async function shutdown(signal: string) {
   logger.info({ signal }, "Shutting down");
 
   clearInterval(heartbeat);
+  clearInterval(viewerBroadcast);
+  clearInterval(chatStatePrune);
+
+  // Drop this node's presence immediately rather than waiting for TTL expiry.
+  for (const client of rooms.allClients()) {
+    for (const roomId of client.rooms) await presence.remove(roomId, client.id);
+  }
 
   for (const ws of wss.clients) {
     ws.close(1001, "Server shutting down");
