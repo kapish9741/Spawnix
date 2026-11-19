@@ -463,30 +463,22 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
         }
 
         rooms.join(client, event.roomId);
+        const isStudioRoom = parseStudioRoomId(event.roomId) !== null;
+        if (!isStudioRoom) {
+          await presence.add(event.roomId, id);
+          markViewersDirty(event.roomId);
+        }
 
-        await bus.publish({
-          roomId: event.roomId,
-          origin: id,
-          event: {
-            type: "presence.joined",
-            payload: {
-              userId: user.id,
-              username: user.username
+        if (!user.isGuest && !isStudioRoom) {
+          await bus.publish({
+            roomId: event.roomId,
+            origin: id,
+            event: {
+              type: "presence.joined",
+              payload: { userId: user.id, username: user.username }
             }
-          }
-        });
-
-        // Broadcast real-time live viewer count to the room
-        await bus.publish({
-          roomId: event.roomId,
-          event: {
-            type: "presence.viewers",
-            payload: {
-              roomId: event.roomId,
-              viewers: rooms.roomSize(event.roomId)
-            }
-          }
-        });
+          });
+        }
 
         rooms.send(client, {
           type: "room.joined",
