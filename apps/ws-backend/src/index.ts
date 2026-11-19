@@ -941,16 +941,23 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
     decrement(userConnections, user.id);
 
     for (const r of leftRooms) {
-      await bus.publish({
-        roomId: r,
-        event: {
-          type: "presence.viewers",
-          payload: {
-            roomId: r,
-            viewers: rooms.roomSize(r)
-          }
-        }
-      });
+      if (r.startsWith("party:")) {
+        const partyId = r.replace("party:", "");
+        await bus.publish({
+          roomId: r,
+          event: {
+            type: "party.member_left",
+            payload: {
+              partyId,
+              userId: user.id,
+              username: user.username,
+              viewers: rooms.roomSize(r),
+            },
+          },
+        });
+      }
+      await presence.remove(r, id);
+      markViewersDirty(r);
     }
   });
 
@@ -972,9 +979,42 @@ const heartbeat = setInterval(() => {
 
     client.ws.ping();
   }
+
+  const held: Array<{ roomId: string; connectionId: string }> = [];
+  for (const client of rooms.allClients()) {
+    for (const roomId of client.rooms) held.push({ roomId, connectionId: client.id });
+  }
+  void presence.refresh(held);
 }, config.HEARTBEAT_INTERVAL_MS);
 
 await bus.start((message) => {
+  const evType = (message.event as { type?: unknown })?.type;
+  if (evType === "stream.started" || evType === "stream.ended") {
+    const creatorUserId = parseChannelRoomId(message.roomId);
+    const streamId = (message.event as { payload?: { streamId?: string } }).payload?.streamId ?? null;
+    if (creatorUserId) {
+      liveStreamCache.set(creatorUserId, {
+        streamId: evType === "stream.started" ? streamId : null,
+        expiresAt: Date.now() + LIVE_STREAM_CACHE_TTL_MS,
+      });
+    }
+  }
+  if (
+    message.event &&
+    typeof message.event === "object" &&
+    "type" in message.event &&
+    message.event.type === "leaderboard.top_updated"
+  ) {
+    const payload = (message.event as any).payload;
+    if (payload?.top3 && Array.isArray(payload.top3)) {
+      cachedTop3 = payload.top3.map((u: any, idx: number) => ({
+        userId: u.userId,
+        rank: u.rank ?? (idx + 1),
+        username: u.username,
+        level: u.level ?? 1,
+      }));
+    }
+  }
   // Never trust messages from clients as authority.
   // Redis should be ACL-protected and only trusted internal services should publish.
   rooms.broadcast(message.roomId, message.event, message.origin);
