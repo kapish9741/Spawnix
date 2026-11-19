@@ -483,10 +483,7 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
         rooms.send(client, {
           type: "room.joined",
           requestId,
-          payload: {
-            roomId: event.roomId,
-            viewers: rooms.roomSize(event.roomId)
-          }
+          payload: { roomId: event.roomId, viewers: await presence.count(event.roomId) }
         });
         return;
       }
@@ -494,27 +491,19 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
       if (event.type === "room.leave") {
         if (!rooms.has(client, event.roomId)) return;
         rooms.leave(client, event.roomId);
+        await presence.remove(event.roomId, id);
+        markViewersDirty(event.roomId);
 
-        await bus.publish({
-          roomId: event.roomId,
-          origin: id,
-          event: {
-            type: "presence.left",
-            payload: { userId: user.id }
-          }
-        });
-
-        // Broadcast real-time live viewer count to the room
-        await bus.publish({
-          roomId: event.roomId,
-          event: {
-            type: "presence.viewers",
-            payload: {
-              roomId: event.roomId,
-              viewers: rooms.roomSize(event.roomId)
+        if (!user.isGuest) {
+          await bus.publish({
+            roomId: event.roomId,
+            origin: id,
+            event: {
+              type: "presence.left",
+              payload: { userId: user.id }
             }
-          }
-        });
+          });
+        }
 
         rooms.send(client, {
           type: "room.left",
@@ -525,6 +514,10 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
       }
 
       if (event.type === "chat.send") {
+        if (!parseChannelRoomId(event.roomId)) {
+          rooms.send(client, errorEvent("Chat is only available in channel rooms", requestId));
+          return;
+        }
         if (!rooms.has(client, event.roomId)) {
           rooms.send(client, errorEvent("Join the room before sending messages", requestId));
           return;
