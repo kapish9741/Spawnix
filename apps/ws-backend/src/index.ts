@@ -266,9 +266,11 @@ function extractBearer(req: http.IncomingMessage): string | null {
   return null;
 }
 
-function authenticateFromProtocol(req: http.IncomingMessage): Promise<AuthUser> {
+async function authenticateFromProtocol(req: http.IncomingMessage): Promise<AuthUser> {
   const token = extractBearer(req);
-  if (!token) throw new Error("Missing bearer token");
+  // No token: anonymous viewer. A token that fails verification is still rejected,
+  // so clients learn they must refresh instead of silently degrading to guest.
+  if (!token) return createGuest();
   return authenticate(token);
 }
 
@@ -280,10 +282,6 @@ function decrement(map: Map<string, number>, key: string) {
   const next = (map.get(key) ?? 1) - 1;
   if (next <= 0) map.delete(key);
   else map.set(key, next);
-}
-
-function isModerator(user: AuthUser) {
-  return user.roles.includes("moderator") || user.roles.includes("admin");
 }
 
 function errorEvent(message: string, requestId?: string) {
@@ -325,10 +323,16 @@ const server = http.createServer((req, res) => {
 
   if (req.url?.startsWith("/viewers") || req.url?.startsWith("/api/viewers")) {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    const roomId = parsedUrl.searchParams.get("room") || "room:main";
-    const count = rooms.roomSize(roomId);
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ ok: true, roomId, viewers: count }));
+    const roomId = parsedUrl.searchParams.get("room");
+    if (!roomId) {
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: "room query parameter required" }));
+      return;
+    }
+    void presence.count(roomId).then((viewers) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, roomId, viewers }));
+    });
     return;
   }
 
@@ -368,7 +372,7 @@ server.on("upgrade", async (req, socket, head) => {
 
     const user = await authenticateFromProtocol(req);
     const currentUserConnections = userConnections.get(user.id) ?? 0;
-    if (currentUserConnections >= config.MAX_CONNECTIONS_PER_USER) {
+    if (!user.isGuest && currentUserConnections >= config.MAX_CONNECTIONS_PER_USER) {
       socket.write("HTTP/1.1 429 Too Many Requests\r\n\r\n");
       socket.destroy();
       return;
@@ -411,6 +415,7 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
     payload: {
       connectionId: id,
       userId: user.id,
+      isGuest: user.isGuest,
       serverTime: Date.now()
     }
   }));
@@ -436,9 +441,27 @@ wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: AuthUser, 
         return;
       }
 
+      if (user.isGuest && !GUEST_ALLOWED_EVENTS.has(event.type)) {
+        rooms.send(client, errorEvent("Sign in to chat", requestId));
+        return;
+      }
+
       if (event.type === "room.join") {
-        // In production, call your API/authz service here to verify the user
-        // may access the requested room/stream. Never rely only on room naming.
+        if (rooms.has(client, event.roomId)) {
+          rooms.send(client, {
+            type: "room.joined",
+            requestId,
+            payload: { roomId: event.roomId, viewers: await presence.count(event.roomId) }
+          });
+          return;
+        }
+
+        const denied = await authorizeRoomJoin(user, event.roomId);
+        if (denied) {
+          rooms.send(client, errorEvent(denied, requestId));
+          return;
+        }
+
         rooms.join(client, event.roomId);
 
         await bus.publish({
