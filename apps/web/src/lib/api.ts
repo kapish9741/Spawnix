@@ -374,7 +374,11 @@ export const api = {
       const res = await requestApi<{ loggedOut: boolean }>("/api/v1/auth/logout", {
         method: "POST",
         skipAutoRefresh: true,
-      }),
+      });
+      // Clear locally even if the server call failed: the user asked to sign out.
+      clearStoredSession();
+      return res;
+    },
     me: (token?: string) =>
       requestApi<any>("/api/v1/auth/me", {
         token,
@@ -385,17 +389,20 @@ export const api = {
       requestApi<{ items: any[]; nextCursor?: string | null }>(`/api/v1/users?limit=${limit}`),
     getByUsername: (username: string) =>
       requestApi<any>(`/api/v1/users/${encodeURIComponent(username)}`),
+    getProfile: (token?: string) =>
+      requestApi<any>("/api/v1/users/me/profile", { token }),
     updateProfile: (
       token: string,
       data: { displayName?: string; bio?: string; avatarUrl?: string; bannerUrl?: string }
     ) =>
-      requestApi<any>("/api/v1/users/me", {
+      requestApi<any>("/api/v1/users/me/profile", {
         method: "PATCH",
         token,
         body: JSON.stringify(data),
       }),
   },
   stream: {
+    list: () => requestApi<any[]>("/api/v1/stream/list"),
     getConfig: (token?: string) =>
       requestApi<{
         serverUrl: string;
@@ -455,6 +462,9 @@ export const api = {
         totalViews: number;
         peakViewers: number;
         hlsUrl: string | null;
+        transcodingStatus?: string;
+        availableQualities?: string[];
+        masterPlaylistUrl?: string | null;
         creator: {
           id: string;
           username: string;
@@ -462,6 +472,13 @@ export const api = {
           avatarUrl?: string;
         } | null;
       }>(`/api/v1/stream/public/status${username ? `?username=${encodeURIComponent(username)}` : ""}`),
+    getQualities: (streamId: string) =>
+      requestApi<{
+        streamId: string;
+        status: string;
+        availableQualities: string[];
+        masterPlaylistUrl?: string;
+      }>(`/api/v1/stream/transcoder/${encodeURIComponent(streamId)}/qualities`),
     recordView: (
       data: { streamId: string; durationSeconds?: number },
       token?: string
@@ -525,6 +542,26 @@ export const api = {
         items: any[];
         nextCursor?: string;
       }>(`/api/v1/dashboard/past-streams${cursor ? `?cursor=${cursor}` : ""}`, { token }),
+    getPastStream: (id: string, token?: string) =>
+      requestApi<any>(`/api/v1/dashboard/past-streams/${encodeURIComponent(id)}`, { token }),
+    updatePastStream: (
+      id: string,
+      data: {
+        title?: string;
+        description?: string;
+        thumbnailUrl?: string;
+        streamCategory?: string;
+        tags?: string[];
+      },
+      token?: string
+    ) =>
+      requestApi<any>(`/api/v1/dashboard/past-streams/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        token,
+        body: JSON.stringify(data),
+      }),
+    getAnalytics: (range = "30d", token?: string) =>
+      requestApi<any>(`/api/v1/dashboard/analytics?range=${encodeURIComponent(range)}`, { token }),
     getScheduled: (token?: string) =>
       requestApi<any[]>("/api/v1/dashboard/scheduled", { token }),
     scheduleStream: (
