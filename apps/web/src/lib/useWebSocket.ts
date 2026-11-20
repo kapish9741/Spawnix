@@ -1,5 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { WS_BASE_URL, getDynamicWsBase, subscribeNetworkLogs } from "./api";
+import { WS_BASE_URL, getDynamicWsBase, subscribeNetworkLogs, refreshAccessToken } from "./api";
+import type { PredictionDto, LeaderboardEntryDto, SuperChatDto } from "@repo/common";
+
+/** True if the JWT's exp has passed (or it can't be read). Signature is not checked; the server does that. */
+function isJwtExpired(token: string): boolean {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return true;
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof json.exp !== "number" || json.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
 
 export type WsStatus = "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
 
@@ -8,12 +21,42 @@ export interface ChatMessageItem {
   roomId: string;
   userId: string;
   username: string;
+  displayName?: string;
+  avatarUrl?: string | null;
   message: string;
   timestamp: string;
   isSystem?: boolean;
+  userLevel?: number;
+  userXp?: number;
+  topRank?: number;
+  isSuperChat?: boolean;
+  superChat?: {
+    amount: number;
+    currency: string;
+  };
 }
 
-export function useSpawniXWebSocket(token: string | null, activeRoom: string) {
+
+export interface StreamLifecycleEvent {
+  type: "stream.started" | "stream.ended";
+  streamId: string;
+  receivedAt: number;
+}
+
+const RECONNECT_BASE_MS = 1000;
+const RECONNECT_MAX_MS = 15000;
+
+/**
+ * Realtime connection. Without a token the socket connects as a guest:
+ * it can watch rooms (and counts as a viewer) but cannot chat.
+ * Pass an empty activeRoom to stay connected without joining a room (global events only).
+ */
+export interface ServerEventEnvelope {
+  type: string;
+  requestId?: string;
+  payload?: any;
+}
+
   const [status, setStatus] = useState<WsStatus>("DISCONNECTED");
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [lastError, setLastError] = useState<string | null>(null);
