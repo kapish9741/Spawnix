@@ -108,6 +108,23 @@ export function setStoredSession(accessToken: string, refreshToken?: string, use
   } catch {}
 }
 
+export const SESSION_CHANGED_EVENT = "spawnix:session-changed";
+
+function notifySessionChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SESSION_CHANGED_EVENT));
+}
+
+/** Saves tokens (and user, when present) from a successful auth response. */
+function persistSession<T extends { accessToken?: string; refreshToken?: string; user?: unknown }>(
+  res: { success: boolean; data?: T; error?: string; status: number }
+) {
+  if (res.success && res.data?.accessToken) {
+    setStoredSession(res.data.accessToken, res.data.refreshToken, res.data.user);
+    notifySessionChanged();
+  }
+  return res;
+}
+
 export function clearStoredSession() {
   if (typeof window === "undefined") return;
   try {
@@ -115,6 +132,7 @@ export function clearStoredSession() {
     localStorage.removeItem(LOCAL_STORAGE_REFRESH);
     localStorage.removeItem(LOCAL_STORAGE_USER);
   } catch {}
+  notifySessionChanged();
 }
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -272,6 +290,46 @@ export const WS_HTTP_BASE_URL =
     .replace(/\/ws$/, "");
 
 export const api = {
+  studio: {
+    getState: (token?: string | null) => requestApi<StudioStateDto>("/api/v1/studio/state", { token }),
+    saveDestination: (
+      token: string | null | undefined,
+      platform: DestinationPlatform,
+      data: { ingestUrl?: string; streamKey?: string; enabled?: boolean; chatChannel?: string }
+    ) =>
+      requestApi<StreamDestinationDto>(`/api/v1/studio/destinations/${platform.toLowerCase()}`, {
+        method: "PUT",
+        token,
+        body: JSON.stringify(data),
+      }),
+    deleteDestination: (token: string | null | undefined, platform: DestinationPlatform) =>
+      requestApi<StreamDestinationDto>(`/api/v1/studio/destinations/${platform.toLowerCase()}`, { method: "DELETE", token }),
+    retryDestination: (token: string | null | undefined, platform: DestinationPlatform) =>
+      requestApi<StreamDestinationDto>(`/api/v1/studio/destinations/${platform.toLowerCase()}/retry`, { method: "POST", token }),
+    saveEffects: (token: string | null | undefined, settings: EffectSettings) =>
+      requestApi<EffectSettings>("/api/v1/studio/effects", { method: "PUT", token, body: JSON.stringify(settings) }),
+  },
+  channels: {
+    get: (username: string, token?: string | null) =>
+      requestApi<ChannelDto>(`/api/v1/channels/${encodeURIComponent(username)}`, { token }),
+    listLive: (limit = 24) =>
+      requestApi<LiveChannelSummaryDto[]>(`/api/v1/channels/live?limit=${limit}`),
+    listFollowing: (token?: string | null) =>
+      requestApi<Array<{ creator: ChannelDto["creator"]; roomId: string; isLive: boolean }>>(
+        "/api/v1/channels/following",
+        { token }
+      ),
+    follow: (username: string, token?: string | null) =>
+      requestApi<{ following: boolean; followerCount: number }>(
+        `/api/v1/channels/${encodeURIComponent(username)}/follow`,
+        { method: "POST", token }
+      ),
+    unfollow: (username: string, token?: string | null) =>
+      requestApi<{ following: boolean; followerCount: number }>(
+        `/api/v1/channels/${encodeURIComponent(username)}/follow`,
+        { method: "DELETE", token }
+      ),
+  },
   health: {
     checkHealth: () => requestApi<{ status: string; service: string }>("/api/health"),
     checkLiveness: () => requestApi<{ status: string }>("/health"),
