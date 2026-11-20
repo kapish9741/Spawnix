@@ -187,6 +187,48 @@ export function useSpawniXWebSocket(
               if (prev.some((m) => m.id === msg.id)) return prev;
               return [...prev.slice(-150), msg];
             });
+          } else if (data.type === "superchat.message") {
+            const sc = data.payload;
+            if (sc) {
+              const rawTs = sc.createdAt;
+              const formattedTime = rawTs
+                ? typeof rawTs === "number" || !isNaN(Date.parse(rawTs))
+                  ? new Date(rawTs).toLocaleTimeString()
+                  : String(rawTs)
+                : new Date().toLocaleTimeString();
+
+              const msg: ChatMessageItem = {
+                id: sc.id || Math.random().toString(36).substring(2, 9),
+                roomId: sc.roomId || activeRoomRef.current,
+                userId: sc.userId || "unknown",
+                username: sc.displayName || sc.username || "Anonymous",
+                message: sc.message || "",
+                timestamp: formattedTime,
+                isSystem: false,
+                userLevel: sc.userLevel ?? 1,
+                isSuperChat: true,
+                superChat: {
+                  amount: sc.amount,
+                  currency: sc.currency || "PTS",
+                },
+              };
+              if (trackMessagesRef.current) setMessages((prev) => {
+                if (prev.some((m) => m.id === msg.id)) return prev;
+                return [...prev.slice(-150), msg];
+              });
+              setSuperChats((prev) => [sc, ...prev.slice(0, 19)]);
+            }
+          } else if (
+            data.type === "prediction.created" ||
+            data.type === "prediction.entry_added" ||
+            data.type === "prediction.locked" ||
+            data.type === "prediction.resolved"
+          ) {
+            setActivePrediction(data.payload);
+          } else if (data.type === "leaderboard.top_updated") {
+            if (Array.isArray(data.payload?.top3)) {
+              setTop3Leaderboard(data.payload.top3);
+            }
           } else if (data.type === "chat.message_deleted") {
             const deletedId = data.payload?.messageId;
             if (deletedId) {
