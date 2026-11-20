@@ -376,14 +376,13 @@ export function useSpawniXWebSocket(
     setViewerCount(0);
   }, [activeRoom, status, sendEvent]);
 
-  // Auto-connect when token is present
+  connectRef.current = connect;
+
+  // (Re)connect whenever the identity changes; guests connect without a token.
   useEffect(() => {
-    if (token) {
-      connect();
-    } else {
-      disconnect();
-    }
-  }, [token, connect, disconnect]);
+    refreshedTokenRef.current = null;
+    connect();
+  }, [token, connect]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -421,6 +420,16 @@ export function useSpawniXWebSocket(
     [activeRoom, sendEvent]
   );
 
+  const banUser = useCallback(
+    (userId: string, reason?: string) => sendEvent({ type: "chat.ban", roomId: activeRoom, userId, reason }),
+    [activeRoom, sendEvent]
+  );
+
+  const unbanUser = useCallback(
+    (userId: string) => sendEvent({ type: "chat.unban", roomId: activeRoom, userId }),
+    [activeRoom, sendEvent]
+  );
+
   const deleteChatMessage = useCallback(
     (messageId: string) => {
       return sendEvent({
@@ -431,6 +440,20 @@ export function useSpawniXWebSocket(
     },
     [activeRoom, sendEvent]
   );
+
+  const subscribe = useCallback((handler: (data: ServerEventEnvelope) => void) => {
+    eventListenersRef.current.add(handler);
+    return () => {
+      eventListenersRef.current.delete(handler);
+    };
+  }, []);
+
+  const onPartyEvent = useCallback((handler: (data: any) => void) => {
+    partyEventListenersRef.current.add(handler);
+    return () => {
+      partyEventListenersRef.current.delete(handler);
+    };
+  }, []);
 
   return {
     status,
