@@ -343,27 +343,35 @@ export const api = {
       }
     },
   },
+  // Every successful sign-in/refresh is persisted here, so the session survives navigation
+  // no matter which page or component performed it. Logout always clears it.
   auth: {
-    register: (body: { email: string; username: string; password: string; displayName?: string }) =>
-      requestApi<{ user: any; accessToken: string; expiresIn: number; refreshToken?: string }>("/api/v1/auth/register", {
-        method: "POST",
-        body: JSON.stringify(body),
-        skipAutoRefresh: true,
-      }),
-    login: (body: { login: string; password: string }) =>
-      requestApi<{ user: any; accessToken: string; expiresIn: number; refreshToken?: string }>("/api/v1/auth/login", {
-        method: "POST",
-        body: JSON.stringify(body),
-        skipAutoRefresh: true,
-      }),
-    refresh: (refreshToken?: string) =>
-      requestApi<{ accessToken: string; expiresIn: number; refreshToken?: string }>("/api/v1/auth/refresh", {
-        method: "POST",
-        body: JSON.stringify({ refreshToken: refreshToken || getStoredRefreshToken() || undefined }),
-        skipAutoRefresh: true,
-      }),
-    logout: () =>
-      requestApi<{ loggedOut: boolean }>("/api/v1/auth/logout", {
+    register: async (body: { email: string; username: string; password: string; displayName?: string }) =>
+      persistSession(
+        await requestApi<{ user: any; accessToken: string; expiresIn: number; refreshToken?: string }>("/api/v1/auth/register", {
+          method: "POST",
+          body: JSON.stringify(body),
+          skipAutoRefresh: true,
+        })
+      ),
+    login: async (body: { login: string; password: string }) =>
+      persistSession(
+        await requestApi<{ user: any; accessToken: string; expiresIn: number; refreshToken?: string }>("/api/v1/auth/login", {
+          method: "POST",
+          body: JSON.stringify(body),
+          skipAutoRefresh: true,
+        })
+      ),
+    refresh: async (refreshToken?: string) =>
+      persistSession(
+        await requestApi<{ accessToken: string; expiresIn: number; refreshToken?: string }>("/api/v1/auth/refresh", {
+          method: "POST",
+          body: JSON.stringify({ refreshToken: refreshToken || getStoredRefreshToken() || undefined }),
+          skipAutoRefresh: true,
+        })
+      ),
+    logout: async () => {
+      const res = await requestApi<{ loggedOut: boolean }>("/api/v1/auth/logout", {
         method: "POST",
         skipAutoRefresh: true,
       }),
