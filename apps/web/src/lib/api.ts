@@ -582,5 +582,178 @@ export const api = {
     cancelScheduled: (token: string | undefined, id: string) =>
       requestApi<any>(`/api/v1/dashboard/scheduled/${id}`, { method: "DELETE", token }),
   },
+  xp: {
+    getMyLevelInfo: (token?: string) =>
+      requestApi<{
+        userId: string;
+        username: string;
+        displayName: string;
+        avatarUrl?: string | null;
+        progress: {
+          currentLevel: number;
+          nextLevel: number;
+          currentXp: number;
+          currentLevelXp: number;
+          nextLevelXp: number;
+          xpInCurrentLevel: number;
+          xpNeededForNextLevel: number;
+          progressPercentage: number;
+          title: string;
+        };
+        stats: {
+          totalXp: number;
+          watchXp: number;
+          chatXp: number;
+          bonusXp: number;
+        };
+        recentLogs: Array<{
+          id: string;
+          amount: number;
+          action: "WATCH_TIME" | "CHAT_MESSAGE" | "BONUS";
+          metadata?: unknown;
+          createdAt: string;
+        }>;
+      }>("/api/v1/xp/me", { token }),
+    getLeaderboard: (limit = 25) =>
+      requestApi<
+        Array<{
+          rank: number;
+          userId: string;
+          username: string;
+          displayName: string;
+          avatarUrl?: string | null;
+          level: number;
+          xp: number;
+          title: string;
+        }>
+      >(`/api/v1/xp/leaderboard?limit=${limit}`),
+    getUserLevel: (userId: string) =>
+      requestApi<any>(`/api/v1/xp/users/${userId}`),
+  },
+  predictions: {
+    getBalance: (token?: string) =>
+      requestApi<{ virtualPoints: number; transactions: any[] }>("/api/v1/predictions/balance", { token }),
+    getActive: (streamId: string, token?: string) =>
+      requestApi<any>(`/api/v1/predictions/streams/${streamId}/active`, { token }),
+    create: (streamId: string, question: string, token?: string) =>
+      requestApi<any>(`/api/v1/predictions/streams/${streamId}`, {
+        method: "POST",
+        body: JSON.stringify({ question }),
+        token,
+      }),
+    enter: (predictionId: string, data: { option: "YES" | "NO"; stake: number }, token?: string) =>
+      requestApi<any>(`/api/v1/predictions/${predictionId}/enter`, {
+        method: "POST",
+        body: JSON.stringify(data),
+        token,
+      }),
+    lock: (predictionId: string, token?: string) =>
+      requestApi<any>(`/api/v1/predictions/${predictionId}/lock`, {
+        method: "POST",
+        token,
+      }),
+    resolve: (predictionId: string, winningOption: "YES" | "NO", token?: string) =>
+      requestApi<any>(`/api/v1/predictions/${predictionId}/resolve`, {
+        method: "POST",
+        body: JSON.stringify({ winningOption }),
+        token,
+      }),
+  },
+  moderation: {
+    getState: (username: string, token?: string | null) =>
+      requestApi<ModerationStateDto>(`/api/v1/moderation/channels/${encodeURIComponent(username)}`, { token }),
+    addModerator: (username: string, token?: string | null) =>
+      requestApi<{ ok: true }>("/api/v1/moderation/moderators", { method: "POST", token, body: JSON.stringify({ username }) }),
+    removeModerator: (userId: string, token?: string | null) =>
+      requestApi<{ ok: true }>(`/api/v1/moderation/moderators/${encodeURIComponent(userId)}`, { method: "DELETE", token }),
+    liftRestriction: (channelUsername: string, userId: string, token?: string | null) =>
+      requestApi<{ ok: true }>(
+        `/api/v1/moderation/channels/${encodeURIComponent(channelUsername)}/restrictions/${encodeURIComponent(userId)}`,
+        { method: "DELETE", token }
+      ),
+  },
+  notifications: {
+    list: (token?: string | null, cursor?: string | null) =>
+      requestApi<NotificationPageDto>(`/api/v1/notifications${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { token }),
+    unreadCount: (token?: string | null) =>
+      requestApi<{ unreadCount: number }>("/api/v1/notifications/unread-count", { token }),
+    markRead: (token?: string | null, ids?: string[]) =>
+      requestApi<{ unreadCount: number }>("/api/v1/notifications/read", { method: "POST", token, body: JSON.stringify({ ids }) }),
+  },
+  vods: {
+    list: (username: string) => requestApi<VodDto[]>(`/api/v1/vods?username=${encodeURIComponent(username)}`),
+    get: (id: string) => requestApi<VodDto>(`/api/v1/vods/${encodeURIComponent(id)}`),
+    remove: (id: string, token?: string | null) =>
+      requestApi<{ ok: true }>(`/api/v1/vods/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  },
+  clips: {
+    create: (data: { streamId: string; durationSeconds: number; title?: string; endSeconds?: number }, token?: string | null) =>
+      requestApi<ClipDto>("/api/v1/clips", { method: "POST", token, body: JSON.stringify(data) }),
+    list: (username: string) => requestApi<ClipDto[]>(`/api/v1/clips?username=${encodeURIComponent(username)}`),
+    get: (id: string) => requestApi<ClipDto>(`/api/v1/clips/${encodeURIComponent(id)}`),
+    remove: (id: string, token?: string | null) =>
+      requestApi<{ ok: true }>(`/api/v1/clips/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  },
+  superChat: {
+    send: (data: { roomId: string; amount: number; message: string }, token?: string) =>
+      requestApi<any>("/api/v1/super-chats", {
+        method: "POST",
+        body: JSON.stringify(data),
+        token,
+      }),
+    getRecent: (roomId: string, limit = 20) =>
+      requestApi<any[]>(`/api/v1/super-chats/${roomId}?limit=${limit}`),
+  },
+  leaderboard: {
+    /** Caller's rank + neighbours (O(log N) on the server, works at any depth). */
+    getMine: (token?: string | null) =>
+      requestApi<{ rank: number | null; xp: number; level: number; around: any[]; totalUsers: number }>(
+        "/api/v1/leaderboard/me",
+        { token }
+      ),
+    getPaginated: (cursor?: string, limit = 20) =>
+      requestApi<any>(`/api/v1/leaderboard?limit=${limit}${cursor ? `&cursor=${cursor}` : ""}`),
+    getTop3: () =>
+      requestApi<any[]>("/api/v1/leaderboard/top"),
+  },
+  watchParty: {
+    listPublic: (limit = 20, cursor?: string) =>
+      requestApi<{ parties: any[]; nextCursor?: string }>(`/api/v1/watch-parties?limit=${limit}${cursor ? `&cursor=${cursor}` : ""}`),
+    getMine: (token?: string) =>
+      requestApi<any[]>("/api/v1/watch-parties/mine", { token }),
+    get: (partyId: string) =>
+      requestApi<any>(`/api/v1/watch-parties/${partyId}`),
+    getByInviteCode: (inviteCode: string) =>
+      requestApi<any>(`/api/v1/watch-parties/invite/${inviteCode}`),
+    create: (data: { name: string; description?: string; streamId?: string; isPublic?: boolean; maxMembers?: number; voiceEnabled?: boolean }, token?: string) =>
+      requestApi<any>("/api/v1/watch-parties", {
+        method: "POST",
+        body: JSON.stringify(data),
+        token,
+      }),
+    join: (partyId: string, token?: string, inviteCode?: string) =>
+      requestApi<any>(`/api/v1/watch-parties/${partyId}/join`, {
+        method: "POST",
+        token,
+        body: inviteCode ? JSON.stringify({ inviteCode }) : undefined,
+      }),
+    leave: (partyId: string, token?: string) =>
+      requestApi<any>(`/api/v1/watch-parties/${partyId}/leave`, { method: "POST", token }),
+    end: (partyId: string, token?: string) =>
+      requestApi<any>(`/api/v1/watch-parties/${partyId}/end`, { method: "POST", token }),
+    updateMute: (partyId: string, isMuted: boolean, token?: string) =>
+      requestApi<any>(`/api/v1/watch-parties/${partyId}/mute`, {
+        method: "PATCH",
+        body: JSON.stringify({ isMuted }),
+        token,
+      }),
+    updateStream: (partyId: string, streamId: string | null, token?: string) =>
+      requestApi<any>(`/api/v1/watch-parties/${partyId}/stream`, {
+        method: "PATCH",
+        body: JSON.stringify({ streamId }),
+        token,
+      }),
+  },
 };
+
 
