@@ -304,6 +304,7 @@ export function useSpawniXWebSocket(
         }
       };
 
+
       ws.onerror = (e) => {
         setLastError("WebSocket connection encountered an error");
         setStatus("ERROR");
@@ -313,19 +314,66 @@ export function useSpawniXWebSocket(
         setStatus("DISCONNECTED");
         if (e.code === 1008 || e.code === 4001 || e.code === 403) {
           setLastError(`Authentication failed (code ${e.code})`);
+          return;
         }
+        // Unexpected drop (server restart, network blip): reconnect with capped exponential backoff + jitter.
+        const scheduleReconnect = () => {
+          const attempt = reconnectAttemptRef.current++;
+          const delay = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** attempt) * (0.5 + Math.random() / 2);
+          reconnectTimeoutRef.current = setTimeout(() => connectRef.current(), delay);
+        };
+        // A token rejected during the upgrade (401) surfaces as 1006 before onopen, so retrying
+        // the same expired token would loop forever. Refresh it first, or stop if the session is gone.
+        if (!opened && authToken && isJwtExpired(authToken)) {
+          void refreshAccessToken().then((fresh) => {
+            if (wsRef.current !== ws) return; // superseded by a newer connect/disconnect
+            if (!fresh) {
+              setLastError("Session expired. Please sign in again.");
+              return;
+            }
+            refreshedTokenRef.current = fresh;
+            scheduleReconnect();
+          });
+          return;
+        }
+        scheduleReconnect();
       };
     } catch (err: any) {
       setStatus("ERROR");
       setLastError(err?.message || "Failed to initialize WebSocket");
     }
-  }, [token, activeRoom, disconnect, sendEvent]);
+  }, [token, disconnect]);
 
-  // Join room when room changes and connection is open
+  // Hold extra rooms while connected (server de-duplicates repeated joins).
+  const joinedExtraRef = useRef<string[]>([]);
   useEffect(() => {
-    if (status === "CONNECTED" && activeRoom) {
-      sendEvent({ type: "room.join", roomId: activeRoom });
+    if (status !== "CONNECTED") {
+      joinedExtraRef.current = [];
+      return;
     }
+    const next = extraRoomsKey ? extraRoomsKey.split("|") : [];
+    for (const r of joinedExtraRef.current) {
+      if (!next.includes(r)) sendEvent({ type: "room.leave", roomId: r });
+    }
+    for (const r of next) {
+      if (!joinedExtraRef.current.includes(r)) sendEvent({ type: "room.join", roomId: r });
+    }
+    joinedExtraRef.current = next;
+  }, [extraRoomsKey, status, sendEvent]);
+
+  // Join the active room once connected; leave the previous one when switching rooms.
+  useEffect(() => {
+    if (status !== "CONNECTED") {
+      joinedRoomRef.current = null;
+      return;
+    }
+    if (joinedRoomRef.current === activeRoom) return;
+    if (joinedRoomRef.current) {
+      sendEvent({ type: "room.leave", roomId: joinedRoomRef.current });
+    }
+    if (activeRoom) sendEvent({ type: "room.join", roomId: activeRoom });
+    joinedRoomRef.current = activeRoom || null;
+    setViewerCount(0);
   }, [activeRoom, status, sendEvent]);
 
   // Auto-connect when token is present
