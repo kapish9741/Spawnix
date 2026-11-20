@@ -57,11 +57,48 @@ export interface ServerEventEnvelope {
   payload?: any;
 }
 
+export interface UseSpawniXWebSocketOptions {
+  /** Additional rooms held for the life of the connection (e.g. the creator's studio room). */
+  extraRooms?: string[];
+  /**
+   * Keep chat messages in this hook's state (default true). Pass false when a child
+   * component consumes chat via subscribe(), so each message doesn't re-render the owner.
+   */
+  trackMessages?: boolean;
+}
+
+export function useSpawniXWebSocket(
+  token: string | null,
+  activeRoom: string,
+  options: UseSpawniXWebSocketOptions = {}
+) {
+  const extraRoomsKey = (options.extraRooms ?? []).filter(Boolean).sort().join("|");
+  const trackMessagesRef = useRef(options.trackMessages !== false);
+  trackMessagesRef.current = options.trackMessages !== false;
   const [status, setStatus] = useState<WsStatus>("DISCONNECTED");
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [lastError, setLastError] = useState<string | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [viewerCount, setViewerCount] = useState<number>(0);
+  const [activePrediction, setActivePrediction] = useState<PredictionDto | null>(null);
+  const [top3Leaderboard, setTop3Leaderboard] = useState<LeaderboardEntryDto[]>([]);
+  const [superChats, setSuperChats] = useState<SuperChatDto[]>([]);
+  const [isGuest, setIsGuest] = useState<boolean>(!token);
+  const [lastStreamEvent, setLastStreamEvent] = useState<StreamLifecycleEvent | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  // Token obtained by refreshing after an auth rejection; replaces the prop token until the prop changes.
+  const refreshedTokenRef = useRef<string | null>(null);
+  const connectRef = useRef<() => void>(() => {});
+  // Read inside socket handlers so switching rooms doesn't tear down the connection.
+  const activeRoomRef = useRef(activeRoom);
+  activeRoomRef.current = activeRoom;
+  const joinedRoomRef = useRef<string | null>(null);
+
+  // Party event listeners: components can register handlers
+  const partyEventListenersRef = useRef<Set<(data: any) => void>>(new Set());
+  // Raw event listeners: lets high-rate consumers (audio meters, studio panels) read events
+  // without pushing them through this hook's React state.
+  const eventListenersRef = useRef<Set<(data: ServerEventEnvelope) => void>>(new Set());
 
   const wsRef = useRef<WebSocket | null>(null);
   const pingStartRef = useRef<number | null>(null);
