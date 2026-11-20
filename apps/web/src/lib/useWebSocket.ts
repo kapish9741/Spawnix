@@ -129,36 +129,39 @@ export function useSpawniXWebSocket(
   }, []);
 
   const connect = useCallback(() => {
-    if (!token) {
-      setStatus("DISCONNECTED");
-      setLastError("Bearer token required to connect to WebSocket");
-      return;
-    }
-
     disconnect();
     setStatus("CONNECTING");
     setLastError(null);
 
     try {
       const baseUrl = getDynamicWsBase();
-      const url = `${baseUrl}?token=${encodeURIComponent(token)}`;
+      const authToken = refreshedTokenRef.current ?? token;
+      const url = authToken ? `${baseUrl}?token=${encodeURIComponent(authToken)}` : baseUrl;
       const ws = new WebSocket(url);
       wsRef.current = ws;
+      let opened = false;
 
       ws.onopen = () => {
+        opened = true;
         setStatus("CONNECTED");
         setLastError(null);
-        // Automatically join the current active room
-        if (activeRoom) {
-          sendEvent({ type: "room.join", roomId: activeRoom });
-        }
+        reconnectAttemptRef.current = 0;
+        // Room join happens in the effect below once status flips to CONNECTED.
       };
 
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
           
-          if (data.type === "chat.message" || data.type === "chat.broadcast") {
+          if (data.type === "connection.ready") {
+            setIsGuest(Boolean(data.payload?.isGuest));
+          } else if (data.type === "stream.started" || data.type === "stream.ended") {
+            setLastStreamEvent({
+              type: data.type,
+              streamId: data.payload?.streamId || "",
+              receivedAt: Date.now(),
+            });
+          } else if (data.type === "chat.message" || data.type === "chat.broadcast") {
             const rawTs = data.payload?.createdAt;
             const formattedTime = rawTs
               ? typeof rawTs === "number" || !isNaN(Date.parse(rawTs))
@@ -168,13 +171,19 @@ export function useSpawniXWebSocket(
 
             const msg: ChatMessageItem = {
               id: data.payload?.id || Math.random().toString(36).substring(2, 9),
-              roomId: data.payload?.roomId || activeRoom,
+              roomId: data.payload?.roomId || activeRoomRef.current,
               userId: data.payload?.userId || "unknown",
               username: data.payload?.username || "Anonymous",
+              displayName: data.payload?.displayName || data.payload?.username || "Anonymous",
+              avatarUrl: data.payload?.avatarUrl || null,
               message: data.payload?.message || "",
               timestamp: formattedTime,
+              isSystem: Boolean(data.payload?.isSystem),
+              userLevel: typeof data.payload?.userLevel === "number" ? data.payload.userLevel : 1,
+              userXp: typeof data.payload?.userXp === "number" ? data.payload.userXp : 0,
+              topRank: typeof data.payload?.topRank === "number" ? data.payload.topRank : undefined,
             };
-            setMessages((prev) => {
+            if (trackMessagesRef.current) setMessages((prev) => {
               if (prev.some((m) => m.id === msg.id)) return prev;
               return [...prev.slice(-150), msg];
             });
