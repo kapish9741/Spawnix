@@ -232,26 +232,50 @@ export function useSpawniXWebSocket(
           } else if (data.type === "chat.message_deleted") {
             const deletedId = data.payload?.messageId;
             if (deletedId) {
-              setMessages((prev) => prev.filter((m) => m.id !== deletedId));
+              if (trackMessagesRef.current) setMessages((prev) => prev.filter((m) => m.id !== deletedId));
+            }
+          } else if (data.type === "chat.user_banned" || data.type === "chat.user_timed_out") {
+            // Clear the restricted user's messages from the log, like other platforms do.
+            const targetId = data.payload?.userId;
+            if (targetId && trackMessagesRef.current) {
+              setMessages((prev) => {
+                const name = prev.find((m) => m.userId === targetId);
+                const label = name ? name.displayName || name.username : "A user";
+                const what = data.type === "chat.user_banned" ? "was banned" : "was timed out";
+                return [
+                  ...prev.filter((m) => m.userId !== targetId),
+                  {
+                    id: `mod-${targetId}-${Date.now()}`,
+                    roomId: activeRoomRef.current,
+                    userId: "system",
+                    username: "System",
+                    message: `${label} ${what}`,
+                    timestamp: new Date().toLocaleTimeString(),
+                    isSystem: true,
+                  },
+                ];
+              });
             }
           } else if (data.type === "room.joined") {
+            // Extra rooms (studio) don't affect the viewer count or chat log.
+            if (data.payload?.roomId !== activeRoomRef.current) return;
             if (typeof data.payload?.viewers === "number") {
               setViewerCount(data.payload.viewers);
             }
-            setMessages((prev) => [
+            if (trackMessagesRef.current) setMessages((prev) => [
               ...prev,
               {
                 id: Math.random().toString(36),
-                roomId: activeRoom,
+                roomId: activeRoomRef.current,
                 userId: "system",
                 username: "System",
-                message: `Joined room: ${data.payload?.roomId || activeRoom}`,
+                message: `Joined room: ${data.payload?.roomId || activeRoomRef.current}`,
                 timestamp: new Date().toLocaleTimeString(),
                 isSystem: true,
               },
             ]);
           } else if (data.type === "presence.viewers") {
-            if (typeof data.payload?.viewers === "number") {
+            if (typeof data.payload?.viewers === "number" && data.payload?.roomId === activeRoomRef.current) {
               setViewerCount(data.payload.viewers);
             }
           } else if (data.type === "presence.pong") {
@@ -261,6 +285,19 @@ export function useSpawniXWebSocket(
             }
           } else if (data.type === "error") {
             setLastError(data.payload?.message || "WebSocket Error event received");
+          }
+
+          eventListenersRef.current.forEach((fn) => {
+            try {
+              fn(data);
+            } catch {
+              // a faulty listener must not break the socket handler
+            }
+          });
+
+          // Relay party-specific events to registered listeners
+          if (typeof data.type === "string" && data.type.startsWith("party.")) {
+            partyEventListenersRef.current.forEach((fn) => fn(data));
           }
         } catch {
           // non-JSON message
