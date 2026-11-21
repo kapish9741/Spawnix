@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { api } from "../lib/api";
 
 interface AuthTesterProps {
@@ -35,7 +35,39 @@ export function AuthTester({
   const [editDisplayName, setEditDisplayName] = useState(user?.displayName || "");
   const [editBio, setEditBio] = useState(user?.bio || "");
   const [editAvatarUrl, setEditAvatarUrl] = useState(user?.avatarUrl || "");
+  const [editBannerUrl, setEditBannerUrl] = useState(user?.bannerUrl || "");
   const [profileSaving, setProfileSaving] = useState(false);
+
+  // Level & XP state
+  const [xpInfo, setXpInfo] = useState<any | null>(null);
+  const [xpLoading, setXpLoading] = useState(false);
+
+  const fetchXpInfo = React.useCallback(async () => {
+    if (!token) return;
+    setXpLoading(true);
+    const res = await api.xp.getMyLevelInfo(token);
+    setXpLoading(false);
+    if (res.success && res.data) {
+      setXpInfo(res.data);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (user && token) {
+      fetchXpInfo();
+    } else {
+      setXpInfo(null);
+    }
+  }, [user, token, fetchXpInfo]);
+
+  useEffect(() => {
+    if (user) {
+      setEditDisplayName(user.displayName || user.username || "");
+      setEditBio(user.bio || "");
+      setEditAvatarUrl(user.avatarUrl || "");
+      setEditBannerUrl(user.bannerUrl || "");
+    }
+  }, [user]);
 
   const fillRandomTestUser = () => {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -129,6 +161,7 @@ export function AuthTester({
       displayName: editDisplayName || undefined,
       bio: editBio || undefined,
       avatarUrl: editAvatarUrl || undefined,
+      bannerUrl: editBannerUrl || undefined,
     });
 
     setProfileSaving(false);
@@ -174,8 +207,8 @@ export function AuthTester({
           <div
             style={{
               padding: "0.75rem 1rem",
-              background: "rgba(239, 68, 68, 0.12)",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
+              background: "color-mix(in srgb, var(--system-red) 12%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
               borderRadius: "var(--radius-md)",
               color: "#f87171",
               fontSize: "0.85rem",
