@@ -223,8 +223,8 @@ export function AuthTester({
           <div
             style={{
               padding: "0.75rem 1rem",
-              background: "rgba(34, 197, 94, 0.12)",
-              border: "1px solid rgba(34, 197, 94, 0.3)",
+              background: "color-mix(in srgb, var(--system-green) 12%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--system-green) 30%, transparent)",
               borderRadius: "var(--radius-md)",
               color: "#4ade80",
               fontSize: "0.85rem",
@@ -330,11 +330,18 @@ export function AuthTester({
       {/* Active Session & Profile Inspector */}
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
-          <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#ffffff" }}>
+          <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--label)" }}>
             Active Session & Tokens
           </h3>
           {user && (
-            <button onClick={onLogout} className="btn btn-danger btn-sm">
+            <button
+              onClick={async () => {
+                // Ends the server session and clears the stored tokens, not just this page's state.
+                await api.auth.logout();
+                onLogout();
+              }}
+              className="btn btn-danger btn-sm"
+            >
               Log Out
             </button>
           )}
@@ -342,6 +349,88 @@ export function AuthTester({
 
         {user ? (
           <div>
+            {/* ── Enhanced Profile Card ── */}
+            <div style={{
+              borderRadius: "var(--radius-md)",
+              overflow: "hidden",
+              marginBottom: "1.25rem",
+              border: "1px solid var(--border-subtle)",
+            }}>
+              {/* Banner */}
+              <div style={{
+                height: "80px",
+                background: user.bannerUrl
+                  ? `url(${user.bannerUrl}) center/cover`
+                  : "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
+                position: "relative",
+              }}>
+                <div style={{
+                  position: "absolute", inset: 0,
+                  background: "linear-gradient(to top, rgba(20,20,28,0.8) 0%, transparent 60%)",
+                }} />
+              </div>
+
+              {/* Profile Info */}
+              <div style={{
+                padding: "0 1rem 1rem",
+                background: "var(--bg-subtle)",
+                position: "relative",
+              }}>
+                {/* Avatar */}
+                <div style={{
+                  width: "56px", height: "56px",
+                  borderRadius: "50%",
+                  background: user.avatarUrl
+                    ? `url(${user.avatarUrl}) center/cover`
+                    : "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: "1.4rem", fontWeight: 800, color: "var(--label)",
+                  border: "3px solid var(--bg-subtle)",
+                  marginTop: "-28px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+                  backgroundSize: "cover",
+                }}>
+                  {!user.avatarUrl && user.username?.charAt(0).toUpperCase()}
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: "0.5rem" }}>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                      <h4 style={{ fontSize: "1.1rem", fontWeight: 800 }}>{user.displayName || user.username}</h4>
+                      <span className="badge badge-peach" style={{ fontSize: "0.65rem" }}>{user.role || "USER"}</span>
+                    </div>
+                    <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>@{user.username} • {user.email}</p>
+                    {user.bio && (
+                      <p style={{
+                        fontSize: "0.82rem", color: "var(--text-secondary)",
+                        marginTop: "0.35rem", lineHeight: "1.5",
+                        maxWidth: "400px",
+                      }}>
+                        {user.bio}
+                      </p>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: "0.3rem", alignItems: "center", marginTop: "0.25rem" }}>
+                    <span style={{
+                      fontSize: "0.68rem", fontWeight: 800, padding: "0.15rem 0.5rem",
+                      borderRadius: "var(--radius-pill)",
+                      background: "linear-gradient(135deg, color-mix(in srgb, var(--system-red) 25%, transparent) 0%, color-mix(in srgb, var(--system-orange) 25%, transparent) 100%)",
+                      border: "1px solid color-mix(in srgb, var(--system-orange) 50%, transparent)",
+                      color: "#fb923c",
+                    }}>⚡ Lv.{user.level ?? 1}</span>
+                    <span style={{
+                      fontSize: "0.68rem", fontWeight: 800, padding: "0.15rem 0.5rem",
+                      borderRadius: "var(--radius-pill)",
+                      background: "color-mix(in srgb, var(--system-orange) 15%, transparent)",
+                      border: "1px solid color-mix(in srgb, var(--system-orange) 40%, transparent)",
+                      color: "#fde047",
+                    }}>💰 {(user.virtualPoints ?? 5000).toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Level & XP Progression Card */}
             <div
               style={{
                 display: "flex",
