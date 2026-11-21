@@ -433,15 +433,82 @@ export function AuthTester({
             {/* Level & XP Progression Card */}
             <div
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "1rem",
-                background: "var(--bg-subtle)",
-                padding: "1rem",
+                background: "linear-gradient(135deg, color-mix(in srgb, var(--system-red) 8%, transparent) 0%, color-mix(in srgb, var(--system-orange) 5%, transparent) 100%)",
+                border: "1px solid color-mix(in srgb, var(--system-orange) 25%, transparent)",
                 borderRadius: "var(--radius-md)",
+                padding: "1.25rem",
                 marginBottom: "1.25rem",
               }}
             >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.85rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <span
+                      style={{
+                        background: "var(--accent-purple)",
+                        color: "#fff",
+                        fontWeight: 900,
+                        fontSize: "0.85rem",
+                        padding: "0.2rem 0.65rem",
+                        borderRadius: "var(--radius-pill)",
+                        boxShadow: "none",
+                      }}
+                    >
+                      LEVEL {xpInfo?.progress?.currentLevel ?? user.level ?? 1}
+                    </span>
+                    <span style={{ fontWeight: 700, fontSize: "1rem", color: "var(--label)" }}>
+                      {xpInfo?.progress?.title ?? "Novice Explorer"}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>
+                    Earn XP by <strong>watching live streams</strong> (+10 XP / 30s) and <strong>chatting</strong> (+5 XP / message).
+                  </p>
+                </div>
+
+                <button
+                  onClick={fetchXpInfo}
+                  disabled={xpLoading}
+                  className="btn btn-secondary btn-sm"
+                  style={{ fontSize: "0.72rem", padding: "0.2rem 0.5rem" }}
+                  title="Refresh Level & XP Progress"
+                >
+                  {xpLoading ? "Updating..." : "🔄 Refresh XP"}
+                </button>
+              </div>
+
+              {/* XP Progress Bar */}
+              <div style={{ marginBottom: "1rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", marginBottom: "0.35rem" }}>
+                  <span style={{ color: "var(--text-muted)" }}>
+                    Progress to <strong>Level {(xpInfo?.progress?.currentLevel ?? user.level ?? 1) + 1}</strong>
+                  </span>
+                  <span style={{ fontWeight: 700, color: "var(--accent-purple-bright)" }}>
+                    {xpInfo?.progress?.xpInCurrentLevel ?? 0} / {xpInfo?.progress?.xpNeededForNextLevel ?? 100} XP ({xpInfo?.progress?.progressPercentage ?? 0}%)
+                  </span>
+                </div>
+                <div
+                  style={{
+                    height: "8px",
+                    background: "rgba(var(--fg-rgb), 0.08)",
+                    borderRadius: "var(--radius-pill)",
+                    overflow: "hidden",
+                    border: "1px solid rgba(var(--fg-rgb), 0.1)",
+                  }}
+                >
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${xpInfo?.progress?.progressPercentage ?? 0}%`,
+                      background: "linear-gradient(90deg, var(--tint), var(--tint))",
+                      borderRadius: "var(--radius-pill)",
+                      transition: "width 0.4s ease",
+                      boxShadow: "none",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* XP Stats Breakdown */}
               <div
                 style={{
                   width: "48px",
