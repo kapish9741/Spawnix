@@ -192,3 +192,34 @@ export class ObsBridge {
   }
 }
 
+export const SPAWNIX_FILTER_NAME = "SpawniX Effects";
+
+/**
+ * Applies SpawniX effects as an OBS "Color Correction" filter on the current program
+ * scene, so it is part of the encoded broadcast every platform receives.
+ */
+export async function applyObsColorFilter(
+  bridge: ObsBridge,
+  filterSettings: Record<string, number>,
+  enabled: boolean
+): Promise<string> {
+  const { sceneName } = await bridge.request<{ sceneName: string }>("GetCurrentProgramScene");
+  try {
+    await bridge.request("CreateSourceFilter", {
+      sourceName: sceneName,
+      filterName: SPAWNIX_FILTER_NAME,
+      filterKind: "color_filter_v2",
+      filterSettings,
+    });
+  } catch (err) {
+    if (!(err instanceof ObsRequestError) || err.code !== 601) throw err; // 601 = ResourceAlreadyExists
+    await bridge.request("SetSourceFilterSettings", {
+      sourceName: sceneName,
+      filterName: SPAWNIX_FILTER_NAME,
+      filterSettings,
+      overlay: true,
+    });
+  }
+  await bridge.request("SetSourceFilterEnabled", { sourceName: sceneName, filterName: SPAWNIX_FILTER_NAME, filterEnabled: enabled });
+  return sceneName;
+}
