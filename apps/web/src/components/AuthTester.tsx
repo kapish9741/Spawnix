@@ -511,24 +511,94 @@ export function AuthTester({
               {/* XP Stats Breakdown */}
               <div
                 style={{
-                  width: "48px",
-                  height: "48px",
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #e07a5f 0%, #3b82f6 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "1.25rem",
-                  fontWeight: 800,
-                  color: "#fff",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+                  gap: "0.75rem",
+                  marginBottom: "1rem",
                 }}
               >
-                {user.username?.charAt(0).toUpperCase()}
+                <div style={{ background: "rgba(0,0,0,0.25)", padding: "0.6rem 0.8rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
+                  <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Total Earned</div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--label)" }}>
+                    {(xpInfo?.stats?.totalXp ?? user.xp ?? 0).toLocaleString()} <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>XP</span>
+                  </div>
+                </div>
+
+                <div style={{ background: "rgba(0,0,0,0.25)", padding: "0.6rem 0.8rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
+                  <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>⏱ Watch Time</div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#60a5fa" }}>
+                    {(xpInfo?.stats?.watchXp ?? 0).toLocaleString()} <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>XP</span>
+                  </div>
+                </div>
+
+                <div style={{ background: "rgba(0,0,0,0.25)", padding: "0.6rem 0.8rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
+                  <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>💬 Chat Messages</div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#4ade80" }}>
+                    {(xpInfo?.stats?.chatXp ?? 0).toLocaleString()} <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>XP</span>
+                  </div>
+                </div>
               </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <h4 style={{ fontSize: "1rem", fontWeight: 700 }}>{user.displayName || user.username}</h4>
-                  <span className="badge badge-peach">{user.role || "USER"}</span>
+
+              {/* Recent XP Activity Log (Collapsible) */}
+              <details style={{ fontSize: "0.78rem" }}>
+                <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--text-secondary)" }}>
+                  📜 View Recent XP Activity Log ({xpInfo?.recentLogs?.length ?? 0} events)
+                </summary>
+                <div style={{ marginTop: "0.6rem", maxHeight: "180px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                  {(!xpInfo?.recentLogs || xpInfo.recentLogs.length === 0) ? (
+                    <div style={{ color: "var(--text-muted)", fontStyle: "italic", padding: "0.4rem 0" }}>
+                      No XP activity yet. Watch a live stream or send chat messages to earn XP!
+                    </div>
+                  ) : (
+                    xpInfo.recentLogs.map((log: any) => (
+                      <div
+                        key={log.id}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "0.35rem 0.6rem",
+                          background: "rgba(0,0,0,0.3)",
+                          borderRadius: "var(--radius-xs)",
+                          border: "1px solid rgba(var(--fg-rgb), 0.05)",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                          <span
+                            style={{
+                              fontSize: "0.65rem",
+                              fontWeight: 700,
+                              padding: "0.1rem 0.35rem",
+                              borderRadius: "var(--radius-xs)",
+                              background:
+                                log.action === "WATCH_TIME"
+                                  ? "rgba(59, 130, 246, 0.2)"
+                                  : "color-mix(in srgb, var(--system-green) 20%, transparent)",
+                              color:
+                                log.action === "WATCH_TIME"
+                                  ? "#93c5fd"
+                                  : "#86efac",
+                            }}
+                          >
+                            {log.action === "WATCH_TIME" ? "⏱ WATCH TIME" : "💬 CHAT"}
+                          </span>
+                          <span style={{ color: "var(--text-secondary)" }}>
+                            {log.action === "WATCH_TIME"
+                              ? `Watched stream session`
+                              : `Sent message in stream`}
+                          </span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                          <span style={{ fontWeight: 800, color: "#fb923c" }}>
+                            +{log.amount} XP
+                          </span>
+                          <span style={{ color: "var(--text-muted)", fontSize: "0.7rem" }}>
+                            {new Date(log.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
                 <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>@{user.username} • {user.email}</p>
                 {user.bio && (
