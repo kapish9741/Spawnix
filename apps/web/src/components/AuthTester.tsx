@@ -600,13 +600,7 @@ export function AuthTester({
                     ))
                   )}
                 </div>
-                <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>@{user.username} • {user.email}</p>
-                {user.bio && (
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>
-                    &ldquo;{user.bio}&rdquo;
-                  </p>
-                )}
-              </div>
+              </details>
             </div>
 
             {/* Quick Session Actions */}
@@ -622,7 +616,7 @@ export function AuthTester({
             {/* Token details */}
             <div style={{ marginBottom: "1.25rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                <label style={{ fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700 }}>
+                <label style={{ fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 700 }}>
                   JWT Bearer Token
                 </label>
                 <button
@@ -645,22 +639,34 @@ export function AuthTester({
             </div>
 
             {/* Profile Updater */}
-            <details style={{ marginTop: "1rem", borderTop: "1px solid var(--border-subtle)", paddingTop: "1rem" }}>
-              <summary style={{ cursor: "pointer", fontSize: "0.875rem", fontWeight: 600, color: "var(--accent-peach)" }}>
-                Edit Profile Details (PATCH /api/v1/users/me)
+            <details open style={{ marginTop: "1rem", borderTop: "1px solid var(--border-subtle)", paddingTop: "1rem" }}>
+              <summary style={{ cursor: "pointer", fontSize: "0.875rem", fontWeight: 700, color: "var(--accent-peach)", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                ✏️ Edit Profile
               </summary>
-              <form onSubmit={handleUpdateProfile} style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "0.75rem" }}>
+              <form onSubmit={handleUpdateProfile} style={{ display: "flex", flexDirection: "column", gap: "0.85rem", marginTop: "0.85rem" }}>
                 <div>
-                  <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Display Name</label>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
+                    <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)", fontWeight: 600 }}>Display Name</label>
+                    <span style={{ fontSize: "0.68rem", color: editDisplayName.length > 24 ? "#f87171" : editDisplayName.length < 3 && editDisplayName.length > 0 ? "#fbbf24" : "var(--text-muted)" }}>
+                      {editDisplayName.length}/24
+                    </span>
+                  </div>
                   <input
                     className="input-field"
                     value={editDisplayName}
                     onChange={(e) => setEditDisplayName(e.target.value)}
-                    placeholder="New display name"
+                    placeholder="3-24 characters"
+                    maxLength={24}
+                    minLength={3}
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Bio</label>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
+                    <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)", fontWeight: 600 }}>Bio</label>
+                    <span style={{ fontSize: "0.68rem", color: editBio.length > 280 ? "#fbbf24" : "var(--text-muted)" }}>
+                      {editBio.length}/300
+                    </span>
+                  </div>
                   <textarea
                     rows={2}
                     className="input-field"
