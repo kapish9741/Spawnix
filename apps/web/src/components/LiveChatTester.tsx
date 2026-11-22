@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { channelRoomId, formatSuperChatAmount, SUPER_CHAT_MIN_POINTS } from "@repo/common";
 import { useSpawniXWebSocket } from "../lib/useWebSocket";
 import { StreamKeyManager, StreamConfigData } from "./StreamKeyManager";
 import { LiveVideoPlayer } from "./LiveVideoPlayer";
+import { PredictionWidget } from "./predictions/PredictionWidget";
 import { api } from "../lib/api";
 
 interface LiveChatTesterProps {
@@ -12,7 +14,15 @@ interface LiveChatTesterProps {
   roomId?: string;
   setRoomId?: (room: string) => void;
   ws?: ReturnType<typeof useSpawniXWebSocket>;
+  onHostWatchParty?: (party: any) => void;
+  onSignInPrompt?: () => void;
 }
+
+const EMOJIS = [
+  "🔥", "❤️", "😂", "😭", "💀", "👑", "🚀", "🎮", 
+  "⚡", "🎉", "💯", "👏", "🥳", "🎯", "💎", "🍿", 
+  "🏆", "👀", "✨", "🌟", "👍", "😱", "🤩", "🤖"
+];
 
 export function LiveChatTester({
   token,
@@ -20,16 +30,40 @@ export function LiveChatTester({
   roomId: propRoomId,
   setRoomId: propSetRoomId,
   ws: propWs,
+  onHostWatchParty,
+  onSignInPrompt,
 }: LiveChatTesterProps) {
-  const [internalRoomId, setInternalRoomId] = useState("room:main");
+  const [internalRoomId, setInternalRoomId] = useState("");
   const roomId = propRoomId ?? internalRoomId;
   const setRoomId = propSetRoomId ?? setInternalRoomId;
 
   const [inputText, setInputText] = useState("");
-  const [customRoom, setCustomRoom] = useState("");
   const [streamConfig, setStreamConfig] = useState<StreamConfigData | null>(null);
   const [showKeyManager, setShowKeyManager] = useState(false);
   const [publicStatus, setPublicStatus] = useState<any>(null);
+
+  // New features state
+  const [showPredictions, setShowPredictions] = useState(true);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  // Super Chat state
+  const [showSuperChatModal, setShowSuperChatModal] = useState(false);
+  const [superChatAmount, setSuperChatAmount] = useState<number>(100);
+  const [superChatMessage, setSuperChatMessage] = useState("");
+  const [superChatSubmitting, setSuperChatSubmitting] = useState(false);
+  const [superChatError, setSuperChatError] = useState<string | null>(null);
+  const [superChatSuccess, setSuperChatSuccess] = useState<string | null>(null);
+
+  // Watch Party creation modal from this stream
+  const [showPartyModal, setShowPartyModal] = useState(false);
+  const [partyName, setPartyName] = useState("");
+  const [partyDescription, setPartyDescription] = useState("");
+  const [partyIsPublic, setPartyIsPublic] = useState(true);
+  const [partyMaxMembers, setPartyMaxMembers] = useState(10);
+  const [partyCreating, setPartyCreating] = useState(false);
+  const [partyError, setPartyError] = useState<string | null>(null);
+
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const chatBottomRef = useRef<HTMLDivElement>(null);
 
   // Poll public stream status
   const fetchStatus = useCallback(async () => {
