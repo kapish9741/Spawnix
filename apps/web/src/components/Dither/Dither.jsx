@@ -274,3 +274,37 @@ function DitheredWaves({
   );
 }
 
+export default function Dither({
+  waveSpeed = 0.03,
+  waveFrequency = 2.4,
+  waveAmplitude = 0.25,
+  waveColor = [0.42, 0.15, 0.72], // Rich electric purple
+  backgroundColor = [0.03, 0.02, 0.05], // Pitch dark purple
+  colorNum = 4,
+  pixelSize = 2,
+  disableAnimation = false,
+  enableMouseInteraction = false,
+  mouseRadius = 0.6
+}) {
+  return (
+    <Canvas
+      className="dither-container"
+      camera={{ position: [0, 0, 6] }}
+      dpr={1}
+      gl={{ antialias: true, preserveDrawingBuffer: true }}
+    >
+      <DitheredWaves
+        waveSpeed={waveSpeed}
+        waveFrequency={waveFrequency}
+        waveAmplitude={waveAmplitude}
+        waveColor={waveColor}
+        backgroundColor={backgroundColor}
+        colorNum={colorNum}
+        pixelSize={pixelSize}
+        disableAnimation={disableAnimation}
+        enableMouseInteraction={enableMouseInteraction}
+        mouseRadius={mouseRadius}
+      />
+    </Canvas>
+  );
+}
