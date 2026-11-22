@@ -70,6 +70,9 @@ export function LiveChatTester({
     const res = await api.stream.getPublicStatus();
     if (res.success && res.data) {
       setPublicStatus(res.data);
+      // Follow the featured channel's chat unless the parent controls the room.
+      const creatorId = res.data.creator?.id;
+      if (creatorId) setInternalRoomId((prev) => prev || channelRoomId(creatorId));
     }
   }, []);
 
@@ -79,6 +82,21 @@ export function LiveChatTester({
     return () => clearInterval(interval);
   }, [fetchStatus]);
 
+  // Click outside to close emoji picker
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
+        setShowEmojiPicker(false);
+      }
+    }
+    if (showEmojiPicker) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showEmojiPicker]);
+
   const fallbackWs = useSpawniXWebSocket(token, roomId);
   const {
     status,
@@ -86,6 +104,10 @@ export function LiveChatTester({
     viewerCount: wsViewerCount,
     lastError,
     latencyMs,
+    activePrediction,
+    setActivePrediction,
+    top3Leaderboard,
+    superChats,
     connect,
     disconnect,
     sendChatMessage,
@@ -95,7 +117,15 @@ export function LiveChatTester({
     clearMessages,
   } = propWs ?? fallbackWs;
 
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
   const effectiveViewers = wsViewerCount || publicStatus?.viewerCount || 0;
+  const isCreator = Boolean(
+    user && (user.id === publicStatus?.creator?.id || user.username === publicStatus?.creator?.username)
+  );
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,11 +133,99 @@ export function LiveChatTester({
     const sent = sendChatMessage(inputText.trim());
     if (sent) {
       setInputText("");
+      setShowEmojiPicker(false);
     }
   };
 
-  const handleRoomChange = (newRoom: string) => {
-    setRoomId(newRoom);
+  const handleAddEmoji = (emoji: string) => {
+    setInputText((prev) => prev + emoji);
+  };
+
+  // Super Chat Tier Styling
+  const getSuperChatStyle = (amount: number) => {
+    if (amount >= 1000) {
+      return {
+        bg: "rgba(220, 38, 38, 0.2)",
+        border: "1px solid color-mix(in srgb, var(--system-red) 40%, transparent)",
+        badgeBg: "var(--system-red)",
+        badgeColor: "#fff",
+        glow: "none",
+        textColor: "#fee2e2",
+      };
+    }
+    if (amount >= 500) {
+      return {
+        bg: "color-mix(in srgb, var(--system-orange) 15%, transparent)",
+        border: "1px solid color-mix(in srgb, var(--system-orange) 40%, transparent)",
+        badgeBg: "var(--system-orange)",
+        badgeColor: "#000",
+        glow: "none",
+        textColor: "#fef3c7",
+      };
+    }
+    if (amount >= 100) {
+      return {
+        bg: "rgba(59, 130, 246, 0.15)",
+        border: "1px solid rgba(99, 102, 241, 0.35)",
+        badgeBg: "#3b82f6",
+        badgeColor: "#fff",
+        glow: "none",
+        textColor: "#e0e7ff",
+      };
+    }
+    return {
+      bg: "rgba(6, 182, 212, 0.12)",
+      border: "1px solid rgba(6, 182, 212, 0.3)",
+      badgeBg: "#06b6d4",
+      badgeColor: "#fff",
+      glow: "none",
+      textColor: "#e0f2fe",
+    };
+  };
+
+  const handleSendSuperChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) {
+      setSuperChatError("Please sign in to send a Super Chat");
+      return;
+    }
+    if (superChatAmount < SUPER_CHAT_MIN_POINTS) {
+      setSuperChatError(`Minimum Super Chat is ${SUPER_CHAT_MIN_POINTS} points`);
+      return;
+    }
+    if (!superChatMessage.trim()) {
+      setSuperChatError("Please enter a message");
+      return;
+    }
+
+    setSuperChatSubmitting(true);
+    setSuperChatError(null);
+    setSuperChatSuccess(null);
+
+    const res = await api.superChat.send(
+      {
+        roomId,
+        amount: superChatAmount,
+        message: superChatMessage.trim(),
+      },
+      token
+    );
+
+    setSuperChatSubmitting(false);
+    if (res.success) {
+      const remaining = (res.data as { remainingPoints?: number } | undefined)?.remainingPoints;
+      setSuperChatSuccess(
+        `${formatSuperChatAmount(superChatAmount)} Super Chat sent!` +
+          (typeof remaining === "number" ? ` ${remaining.toLocaleString()} points left.` : "")
+      );
+      setSuperChatMessage("");
+      setTimeout(() => {
+        setShowSuperChatModal(false);
+        setSuperChatSuccess(null);
+      }, 1000);
+    } else {
+      setSuperChatError(res.error || "Failed to send Super Chat");
+    }
   };
 
   return (
