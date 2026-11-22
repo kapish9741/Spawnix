@@ -28,7 +28,7 @@ export function ConsoleLogger({ token }: ConsoleLoggerProps) {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
           <div>
-            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#fff" }}>Quick API Probes</h3>
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--label)" }}>Quick API Probes</h3>
             <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
               Send test requests directly to the Express backend and monitor the network audit trace below.
             </p>
@@ -78,7 +78,7 @@ export function ConsoleLogger({ token }: ConsoleLoggerProps) {
       <div style={{ display: "grid", gridTemplateColumns: selectedLog ? "1fr 1fr" : "1fr", gap: "1.5rem" }}>
         {/* Log Stream */}
         <div className="card" style={{ padding: "1rem" }}>
-          <h4 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.75rem", color: "#fff" }}>
+          <h4 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.75rem", color: "var(--label)" }}>
             Network Event Stream ({logs.length})
           </h4>
 
@@ -124,8 +124,8 @@ export function ConsoleLogger({ token }: ConsoleLoggerProps) {
                       style={{
                         fontWeight: 700,
                         padding: "0.15rem 0.4rem",
-                        borderRadius: "4px",
-                        background: log.method === "POST" ? "#4338ca" : log.method === "PATCH" ? "#9333ea" : "#0284c7",
+                        borderRadius: "var(--radius-xs)",
+                        background: log.method === "POST" ? "#4338ca" : log.method === "PATCH" ? "var(--tint)" : "#0284c7",
                         color: "#fff",
                         fontSize: "0.7rem",
                       }}
@@ -161,7 +161,7 @@ export function ConsoleLogger({ token }: ConsoleLoggerProps) {
         {selectedLog && (
           <div className="card" style={{ padding: "1rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-              <h4 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>
+              <h4 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--label)" }}>
                 Request Details
               </h4>
               <button onClick={() => setSelectedLog(null)} className="btn btn-secondary btn-sm" style={{ padding: "0.2rem 0.4rem" }}>
@@ -172,7 +172,7 @@ export function ConsoleLogger({ token }: ConsoleLoggerProps) {
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", fontSize: "0.8rem" }}>
               <div>
                 <span style={{ color: "var(--text-muted)" }}>URL: </span>
-                <code style={{ color: "#fff" }}>{selectedLog.method} {selectedLog.url}</code>
+                <code style={{ color: "var(--label)" }}>{selectedLog.method} {selectedLog.url}</code>
               </div>
               <div>
                 <span style={{ color: "var(--text-muted)" }}>Timestamp: </span>
