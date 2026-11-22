@@ -672,20 +672,46 @@ export function AuthTester({
                     className="input-field"
                     value={editBio}
                     onChange={(e) => setEditBio(e.target.value)}
-                    placeholder="Tell viewers about yourself"
+                    placeholder="Tell viewers about yourself..."
+                    maxLength={300}
+                    style={{ resize: "vertical" }}
                   />
                 </div>
-                <div>
-                  <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Avatar URL</label>
-                  <input
-                    className="input-field"
-                    value={editAvatarUrl}
-                    onChange={(e) => setEditAvatarUrl(e.target.value)}
-                    placeholder="https://example.com/avatar.png"
-                  />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                  <div>
+                    <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)", fontWeight: 600, display: "block", marginBottom: "0.25rem" }}>Avatar URL</label>
+                    <input
+                      className="input-field"
+                      value={editAvatarUrl}
+                      onChange={(e) => setEditAvatarUrl(e.target.value)}
+                      placeholder="https://..."
+                      style={{ fontSize: "0.8rem" }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "0.75rem", color: "var(--text-secondary)", fontWeight: 600, display: "block", marginBottom: "0.25rem" }}>Banner URL</label>
+                    <input
+                      className="input-field"
+                      value={editBannerUrl}
+                      onChange={(e) => setEditBannerUrl(e.target.value)}
+                      placeholder="https://..."
+                      style={{ fontSize: "0.8rem" }}
+                    />
+                  </div>
                 </div>
-                <button type="submit" disabled={profileSaving} className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }}>
-                  {profileSaving ? "Saving..." : "Save Profile"}
+                <button
+                  type="submit"
+                  disabled={profileSaving || (editDisplayName.length > 0 && editDisplayName.length < 3)}
+                  className="btn btn-primary btn-sm"
+                  style={{
+                    alignSelf: "flex-start",
+                    background: "linear-gradient(135deg, var(--accent-red) 0%, #ea580c 100%)",
+                    border: "none",
+                    fontWeight: 700,
+                    padding: "0.4rem 1.2rem",
+                  }}
+                >
+                  {profileSaving ? "Saving..." : "💾 Save Profile"}
                 </button>
               </form>
             </details>
