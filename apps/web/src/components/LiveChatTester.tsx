@@ -427,9 +427,9 @@ export function LiveChatTester({
             </span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
             {status === "CONNECTED" ? (
-              <button onClick={disconnect} className="btn btn-danger btn-sm" style={{ padding: "0.2rem 0.5rem" }}>
+              <button onClick={disconnect} className="btn btn-danger btn-sm" style={{ padding: "0.2rem 0.45rem", fontSize: "0.7rem" }}>
                 Disconnect
               </button>
             ) : (
@@ -437,9 +437,9 @@ export function LiveChatTester({
                 onClick={connect}
                 disabled={!token}
                 className="btn btn-primary btn-sm"
-                style={{ padding: "0.2rem 0.5rem" }}
+                style={{ padding: "0.2rem 0.45rem", fontSize: "0.7rem" }}
               >
-                Connect WS
+                Connect
               </button>
             )}
 
@@ -447,13 +447,98 @@ export function LiveChatTester({
               onClick={ping}
               disabled={status !== "CONNECTED"}
               className="btn btn-secondary btn-sm"
-              title="Send presence.ping to measure latency"
-              style={{ padding: "0.2rem 0.5rem" }}
+              title="Measure ping"
+              style={{ padding: "0.2rem 0.45rem", fontSize: "0.7rem" }}
             >
-              Ping {latencyMs !== null ? `${latencyMs}ms` : ""}
+              {latencyMs !== null ? `${latencyMs}ms` : "Ping"}
             </button>
           </div>
         </div>
+
+        {/* ── Top 3 Compact Widget Strip ── */}
+        {top3Leaderboard && top3Leaderboard.length > 0 && (
+          <div style={{
+            background: "rgba(var(--fg-rgb), 0.03)",
+            borderBottom: "1px solid rgba(var(--fg-rgb), 0.06)",
+            padding: "0.35rem 0.5rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            overflowX: "auto",
+            fontSize: "0.72rem",
+          }}>
+            <span style={{ fontWeight: 800, color: "#fbbf24", display: "flex", alignItems: "center", gap: "2px" }}>
+              🏆 Top:
+            </span>
+            {top3Leaderboard.map((u, idx) => (
+              <div
+                key={u.userId}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.25rem",
+                  background: idx === 0 ? "color-mix(in srgb, var(--system-orange) 12%, transparent)" : idx === 1 ? "rgba(148, 163, 184, 0.12)" : "rgba(205, 127, 50, 0.12)",
+                  padding: "0.15rem 0.45rem",
+                  borderRadius: "var(--radius-pill)",
+                  border: `1px solid ${idx === 0 ? "color-mix(in srgb, var(--system-orange) 30%, transparent)" : idx === 1 ? "rgba(148, 163, 184, 0.3)" : "rgba(205, 127, 50, 0.3)"}`,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span>{idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉"}</span>
+                <span style={{ fontWeight: 700, color: "var(--label)" }}>{u.username}</span>
+                <span style={{ color: "var(--text-muted)", fontSize: "0.65rem" }}>Lv.{u.level}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pinned Super Chats Ribbon */}
+        {superChats && superChats.length > 0 && (
+          <div style={{
+            display: "flex",
+            gap: "0.4rem",
+            overflowX: "auto",
+            padding: "0.4rem 0",
+            borderBottom: "1px solid rgba(var(--fg-rgb), 0.06)",
+          }}>
+            {superChats.slice(0, 5).map((sc) => {
+              const scStyle = getSuperChatStyle(sc.amount);
+              return (
+                <div
+                  key={sc.id}
+                  style={{
+                    background: scStyle.bg,
+                    border: scStyle.border,
+                    borderRadius: "var(--radius-lg)",
+                    padding: "0.2rem 0.6rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    fontSize: "0.72rem",
+                    whiteSpace: "nowrap",
+                    cursor: "pointer",
+                    boxShadow: scStyle.glow,
+                  }}
+                  title={`"${sc.message}"`}
+                >
+                  <span style={{ fontWeight: 800, color: "var(--label)" }}>
+                    {sc.displayName || sc.username}
+                  </span>
+                  <span style={{
+                    background: scStyle.badgeBg,
+                    color: scStyle.badgeColor,
+                    padding: "0.1rem 0.4rem",
+                    borderRadius: "var(--radius-sm)",
+                    fontWeight: 800,
+                    fontSize: "0.68rem",
+                  }}>
+                    {formatSuperChatAmount(sc.amount, sc.currency)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Warning if no token */}
         {!token && (
