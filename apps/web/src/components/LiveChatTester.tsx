@@ -899,22 +899,228 @@ export function LiveChatTester({
 
           <input
             className="input-field"
-            style={{ fontSize: "0.85rem" }}
-            placeholder={status === "CONNECTED" ? "Send a message..." : "Connect to send messages"}
+            style={{ fontSize: "0.85rem", flex: 1 }}
+            placeholder={status === "CONNECTED" ? "Send a message... (max 500 chars)" : "Connect to send messages"}
             value={inputText}
+            maxLength={500}
             onChange={(e) => setInputText(e.target.value)}
             disabled={status !== "CONNECTED"}
           />
+
+          <button
+            type="button"
+            onClick={() => setShowSuperChatModal(!showSuperChatModal)}
+            disabled={status !== "CONNECTED"}
+            style={{
+              background: "linear-gradient(135deg, color-mix(in srgb, var(--system-orange) 20%, transparent), color-mix(in srgb, var(--system-orange) 30%, transparent))",
+              border: "1px solid color-mix(in srgb, var(--system-orange) 50%, transparent)",
+              color: "#fde047",
+              fontWeight: 800,
+              fontSize: "0.75rem",
+              padding: "0.4rem 0.65rem",
+              borderRadius: "var(--radius-sm)",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+            title="Send highlighted Super Chat"
+          >
+            Super Chat
+          </button>
+
           <button
             type="submit"
             disabled={status !== "CONNECTED" || !inputText.trim()}
             className="btn btn-primary btn-sm"
-            style={{ padding: "0.5rem 0.9rem" }}
+            style={{ padding: "0.5rem 0.85rem" }}
           >
             Send
           </button>
         </form>
       </div>
+
+      {/* ── Host Watch Party Modal ── */}
+      {showPartyModal && (
+        <div style={{
+          WebkitBackdropFilter: "blur(8px)",
+          position: "fixed",
+          inset: 0,
+          background: "rgba(0, 0, 0, 0.45)",
+          backdropFilter: "blur(8px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1000,
+          padding: "1rem",
+        }}>
+          <div style={{
+            background: "#141418",
+            border: "1px solid rgba(var(--fg-rgb), 0.12)",
+            borderRadius: "var(--radius-lg)",
+            padding: "1.75rem",
+            maxWidth: "460px",
+            width: "100%",
+            boxShadow: "0 20px 40px rgba(0, 0, 0, 0.7)",
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <span style={{ fontSize: "1.4rem" }}>🎭</span>
+                <h3 style={{ fontSize: "1.15rem", fontWeight: 800 }}>Host Watch Party</h3>
+              </div>
+              <button
+                onClick={() => setShowPartyModal(false)}
+                className="btn btn-secondary btn-sm"
+                style={{ padding: "0.2rem 0.5rem" }}
+              >✕</button>
+            </div>
+
+            <div style={{
+              background: "rgba(var(--fg-rgb), 0.04)",
+              borderRadius: "var(--radius-md)",
+              padding: "0.75rem",
+              marginBottom: "1.2rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.6rem",
+            }}>
+              <span style={{ fontSize: "1.2rem" }}>📺</span>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Selected Stream:</div>
+                <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--label)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {publicStatus?.streamTitle || "Live Broadcast"}
+                </div>
+              </div>
+              <span className="badge badge-live" style={{ fontSize: "0.65rem" }}>● LIVE</span>
+            </div>
+
+            {partyError && (
+              <div style={{
+                padding: "0.6rem",
+                borderRadius: "var(--radius-sm)",
+                background: "color-mix(in srgb, var(--system-red) 15%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
+                color: "#f87171",
+                fontSize: "0.8rem",
+                marginBottom: "1rem",
+              }}>
+                {partyError}
+              </div>
+            )}
+
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              if (!token) return;
+              setPartyCreating(true);
+              setPartyError(null);
+              // Never fall back to the stream key: party members receive this id.
+              const targetStreamId = publicStatus?.streamId;
+              if (!targetStreamId) {
+                setPartyCreating(false);
+                setPartyError("This channel has no stream to watch yet.");
+                return;
+              }
+              const defaultName = `${publicStatus?.streamTitle || "Stream"} Watch Party`;
+              const res = await api.watchParty.create({
+                name: partyName.trim() || defaultName,
+                description: partyDescription.trim() || undefined,
+                streamId: targetStreamId,
+                isPublic: partyIsPublic,
+                maxMembers: partyMaxMembers,
+                voiceEnabled: true,
+              }, token);
+
+              setPartyCreating(false);
+              if (!res.success) {
+                setPartyError(res.error || "Failed to create watch party");
+                return;
+              }
+
+              setShowPartyModal(false);
+              if (onHostWatchParty) {
+                onHostWatchParty(res.data);
+              }
+            }} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <div>
+                <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.3rem", display: "block" }}>
+                  Party Name
+                </label>
+                <input
+                  className="input-field"
+                  value={partyName}
+                  onChange={(e) => setPartyName(e.target.value)}
+                  placeholder="e.g. Valorant Finals with Friends"
+                  required
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.3rem", display: "block" }}>
+                  Description (Optional)
+                </label>
+                <input
+                  className="input-field"
+                  value={partyDescription}
+                  onChange={(e) => setPartyDescription(e.target.value)}
+                  placeholder="Come hang out and chat!"
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                <div>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.3rem", display: "block" }}>
+                    Privacy
+                  </label>
+                  <select
+                    className="input-field"
+                    value={partyIsPublic ? "public" : "private"}
+                    onChange={(e) => setPartyIsPublic(e.target.value === "public")}
+                  >
+                    <option value="public">🌐 Public (Anyone can join)</option>
+                    <option value="private">🔒 Private (Invite code only)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.3rem", display: "block" }}>
+                    Max Participants ({partyMaxMembers})
+                  </label>
+                  <input
+                    type="range"
+                    min={2}
+                    max={20}
+                    value={partyMaxMembers}
+                    onChange={(e) => setPartyMaxMembers(parseInt(e.target.value, 10))}
+                    style={{ width: "100%", accentColor: "var(--tint)", marginTop: "0.5rem" }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <button
+                  type="button"
+                  onClick={() => setShowPartyModal(false)}
+                  className="btn btn-secondary"
+                  style={{ flex: 1 }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={partyCreating}
+                  className="btn btn-primary"
+                  style={{
+                    flex: 2,
+                    background: "var(--tint)",
+                    border: "none",
+                    fontWeight: 700,
+                  }}
+                >
+                  {partyCreating ? "Creating Party..." : "🚀 Launch Watch Party"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
