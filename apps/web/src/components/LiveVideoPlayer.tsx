@@ -8,6 +8,7 @@ interface LiveVideoPlayerProps {
   streamId?: string | null;
   streamKey?: string | null;
   hlsUrl?: string | null;
+  masterPlaylistUrl?: string | null;
   embedUrl?: string | null;
   streamTitle?: string;
   creatorName?: string;
@@ -18,12 +19,23 @@ interface LiveVideoPlayerProps {
   totalViews?: number;
   token?: string | null;
   onRefresh?: () => void;
+  availableQualities?: string[];
+  transcodingStatus?: string;
+}
+
+export interface PlayerQualityLevel {
+  index: number;
+  name: string;
+  width: number;
+  height: number;
+  bitrate: number;
 }
 
 export function LiveVideoPlayer({
   streamId,
   streamKey,
   hlsUrl: propHlsUrl,
+  masterPlaylistUrl: propMasterPlaylistUrl,
   embedUrl: propEmbedUrl,
   streamTitle = "Live Broadcast",
   creatorName = "Creator",
@@ -34,10 +46,13 @@ export function LiveVideoPlayer({
   totalViews = 0,
   token,
   onRefresh,
+  availableQualities,
+  transcodingStatus,
 }: LiveVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const recordedInitialViewRef = useRef<string | null>(null);
+  const qualityMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [isLive, setIsLive] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -47,8 +62,17 @@ export function LiveVideoPlayer({
   const [playerMode, setPlayerMode] = useState<"hls" | "embed">("hls");
   const [statusMessage, setStatusMessage] = useState<string>("Connecting to media server...");
   const [retryCount, setRetryCount] = useState(0);
+  const [watchXpToast, setWatchXpToast] = useState<string | null>(null);
 
+  // ABR Quality Selection State
+  const [availableLevels, setAvailableLevels] = useState<PlayerQualityLevel[]>([]);
+  const [selectedQuality, setSelectedQuality] = useState<string>("auto");
+  const [activeAutoLevelName, setActiveAutoLevelName] = useState<string | null>(null);
+  const [showQualityMenu, setShowQualityMenu] = useState<boolean>(false);
+
+  // streamKey fallback is the creator's private preview only; viewers always receive a playback URL.
   const effectiveHlsUrl =
+    propMasterPlaylistUrl ||
     propHlsUrl ||
     (streamKey ? `http://localhost:8888/live/${encodeURIComponent(streamKey)}/index.m3u8` : null);
 
@@ -63,13 +87,16 @@ export function LiveVideoPlayer({
       hlsRef.current.destroy();
       hlsRef.current = null;
     }
+    setAvailableLevels([]);
+    setSelectedQuality("auto");
+    setActiveAutoLevelName(null);
   }, []);
 
   const loadStream = useCallback(() => {
     if (isPublicLive === false) {
       cleanupHls();
       setIsLive(false);
-      setStatusMessage("The creator has not clicked Go Live yet. The stream will automatically start playing once they go live!");
+      setStatusMessage("This channel is offline. Playback starts automatically when the creator goes live.");
       return;
     }
     if (!effectiveHlsUrl || !videoRef.current || playerMode !== "hls") return;
@@ -98,8 +125,28 @@ export function LiveVideoPlayer({
           // Autoplay policy prevented playback, remains paused or muted
         });
 
-        if (data.levels && data.levels.length > 0) {
-          const l = data.levels[0];
+        // Parse all ABR variant levels from master playlist
+        const parsedLevels: PlayerQualityLevel[] = (data.levels || []).map((lvl, index) => {
+          let name = lvl.attrs?.NAME;
+          if (!name) {
+            if (lvl.height >= 1080) name = "1080p";
+            else if (lvl.height >= 720) name = "720p";
+            else if (lvl.height >= 480) name = "480p";
+            else if (lvl.height >= 360) name = "360p";
+            else name = `${lvl.height || 720}p`;
+          }
+          return {
+            index,
+            name,
+            width: lvl.width,
+            height: lvl.height,
+            bitrate: lvl.bitrate,
+          };
+        });
+        setAvailableLevels(parsedLevels);
+
+        if (parsedLevels.length > 0) {
+          const l = parsedLevels[0];
           if (l.width && l.height) {
             setResolution(`${l.width}x${l.height}`);
           }
