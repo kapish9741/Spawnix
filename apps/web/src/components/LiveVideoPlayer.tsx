@@ -506,7 +506,7 @@ export function LiveVideoPlayer({
             </h3>
             <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", maxWidth: "420px", lineHeight: "1.5" }}>
               {isPublicLive === false
-                ? "The creator is currently off air. Once they click 'Go Live' in the Studio, this stream will start broadcasting automatically."
+                ? "The creator is currently offline. The stream starts here automatically when they go live from OBS."
                 : statusMessage || "Waiting for stream from OBS Studio..."}
             </p>
             {isPublicLive === false ? (
@@ -550,13 +550,13 @@ export function LiveVideoPlayer({
                 <span
                   className="badge"
                   style={{
-                    background: "rgba(229, 9, 20, 0.95)",
+                    background: "var(--accent-purple)",
                     color: "#fff",
                     fontWeight: 800,
                     display: "flex",
                     alignItems: "center",
                     gap: "0.4rem",
-                    boxShadow: "0 0 14px rgba(229, 9, 20, 0.7)",
+                    boxShadow: "none",
                     letterSpacing: "0.04em",
                   }}
                 >
@@ -574,16 +574,13 @@ export function LiveVideoPlayer({
 
                 {/* Real-time Live Viewer Count Badge */}
                 <span
-                  className="badge"
+                  className="badge lg-glass-clear"
                   style={{
-                    background: "rgba(12, 12, 18, 0.85)",
-                    border: "1px solid rgba(229, 9, 20, 0.45)",
                     color: "#fca5a5",
                     fontWeight: 700,
                     display: "flex",
                     alignItems: "center",
                     gap: "0.35rem",
-                    backdropFilter: "blur(8px)",
                   }}
                 >
                   <span style={{ fontSize: "0.8rem" }}>👥</span>
@@ -591,16 +588,13 @@ export function LiveVideoPlayer({
                 </span>
 
                 {totalViews > 0 && (
-                  <span
+                  <span className="lg-glass-clear"
                     style={{
-                      background: "rgba(0, 0, 0, 0.75)",
-                      backdropFilter: "blur(6px)",
                       padding: "0.2rem 0.55rem",
-                      borderRadius: "4px",
+                      borderRadius: "var(--radius-xs)",
                       fontSize: "0.72rem",
                       color: "#cbd5e1",
                       fontWeight: 600,
-                      border: "1px solid rgba(255,255,255,0.12)",
                     }}
                   >
                     👁️ {totalViews.toLocaleString()} views
@@ -621,16 +615,13 @@ export function LiveVideoPlayer({
             )}
 
             {resolution && isLive && (
-              <span
+              <span className="lg-glass-clear"
                 style={{
-                  background: "rgba(0, 0, 0, 0.7)",
-                  backdropFilter: "blur(4px)",
                   padding: "0.2rem 0.5rem",
-                  borderRadius: "4px",
+                  borderRadius: "var(--radius-xs)",
                   fontSize: "0.75rem",
                   color: "#f4f4f5",
                   fontWeight: 600,
-                  border: "1px solid rgba(255,255,255,0.1)",
                 }}
               >
                 {resolution}
@@ -787,6 +778,128 @@ export function LiveVideoPlayer({
 
           {/* Right Controls */}
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            {/* ABR Quality Selector Dropdown */}
+            {isLive && (
+              <div ref={qualityMenuRef} style={{ position: "relative" }}>
+                <button className="lg-glass-clear"
+                  onClick={() => setShowQualityMenu((prev) => !prev)}
+                  style={{
+                    color: selectedQuality !== "auto" ? "var(--accent-peach)" : "#fff",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "0.25rem 0.55rem",
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                  title="Adaptive Bitrate Quality Settings"
+                >
+                  <span style={{ fontSize: "0.78rem" }}>⚙</span>
+                  <span>
+                    {selectedQuality === "auto"
+                      ? `Auto ${activeAutoLevelName ? `(${activeAutoLevelName})` : ""}`
+                      : selectedQuality}
+                  </span>
+                </button>
+
+                {showQualityMenu && (
+                  <div className="lg-glass"
+                    style={{
+                      position: "absolute",
+                      bottom: "calc(100% + 8px)",
+                      right: 0,
+                      borderRadius: "var(--radius-md)",
+                      padding: "0.45rem",
+                      minWidth: "165px",
+                      zIndex: 50,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.25rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "0.65rem",
+                        fontWeight: 800,
+                        color: "var(--text-muted)",
+                        padding: "0.25rem 0.5rem",
+                        textTransform: "none",
+                        letterSpacing: "0.01em",
+                        borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                        marginBottom: "0.2rem",
+                      }}
+                    >
+                      Stream Quality
+                    </div>
+
+                    {/* Auto (ABR) Option */}
+                    <button
+                      onClick={() => handleSelectQuality("auto")}
+                      style={{
+                        background: selectedQuality === "auto" ? "rgba(224, 122, 95, 0.18)" : "transparent",
+                        color: selectedQuality === "auto" ? "var(--accent-peach)" : "#f4f4f5",
+                        border: "none",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "0.35rem 0.55rem",
+                        fontSize: "0.75rem",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        fontWeight: selectedQuality === "auto" ? 700 : 500,
+                      }}
+                    >
+                      <span>Auto (ABR)</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                        {activeAutoLevelName && selectedQuality === "auto" && (
+                          <span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>{activeAutoLevelName}</span>
+                        )}
+                        {selectedQuality === "auto" && <span style={{ color: "var(--accent-peach)", fontWeight: 800 }}>✓</span>}
+                      </div>
+                    </button>
+
+                    {/* Quality variants list */}
+                    {availableLevels.map((lvl) => {
+                      const isSelected = selectedQuality === lvl.name;
+                      const mbps = lvl.bitrate ? (lvl.bitrate / 1000000).toFixed(1) : null;
+                      return (
+                        <button
+                          key={lvl.name}
+                          onClick={() => handleSelectQuality(lvl.name)}
+                          style={{
+                            background: isSelected ? "rgba(224, 122, 95, 0.18)" : "transparent",
+                            color: isSelected ? "var(--accent-peach)" : "#f4f4f5",
+                            border: "none",
+                            borderRadius: "var(--radius-sm)",
+                            padding: "0.35rem 0.55rem",
+                            fontSize: "0.75rem",
+                            textAlign: "left",
+                            cursor: "pointer",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            fontWeight: isSelected ? 700 : 500,
+                          }}
+                        >
+                          <span>{lvl.name}</span>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                            {mbps && (
+                              <span style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>{mbps}M</span>
+                            )}
+                            {isSelected && <span style={{ color: "var(--accent-peach)", fontWeight: 800 }}>✓</span>}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               onClick={handleReload}
               style={{
