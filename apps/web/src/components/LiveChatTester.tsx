@@ -599,13 +599,61 @@ export function LiveChatTester({
                     key={m.id}
                     style={{
                       fontSize: "0.75rem",
-                      color: "var(--text-muted)",
+                      color: "var(--system-orange)",
+                      background: "color-mix(in srgb, var(--system-orange) 10%, transparent)",
+                      border: "1px dashed color-mix(in srgb, var(--system-orange) 30%, transparent)",
+                      borderRadius: "var(--radius-sm)",
+                      padding: "0.3rem 0.6rem",
                       textAlign: "center",
-                      margin: "0.25rem 0",
-                      fontStyle: "italic",
+                      fontWeight: 600,
                     }}
                   >
-                    — {m.message} ({m.timestamp}) —
+                    {m.message}
+                  </div>
+                );
+              }
+
+              // Super Chat Highlighted Card
+              if (m.isSuperChat && m.superChat) {
+                const scStyle = getSuperChatStyle(m.superChat.amount);
+                return (
+                  <div
+                    key={m.id}
+                    style={{
+                      background: scStyle.bg,
+                      border: scStyle.border,
+                      borderRadius: "var(--radius-md)",
+                      padding: "0.65rem 0.8rem",
+                      boxShadow: scStyle.glow,
+                      fontSize: "0.82rem",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                        <span style={{
+                          background: scStyle.badgeBg,
+                          color: scStyle.badgeColor,
+                          fontWeight: 900,
+                          fontSize: "0.78rem",
+                          padding: "2px 8px",
+                          borderRadius: "var(--radius-md)",
+                        }}>
+                          {formatSuperChatAmount(m.superChat.amount, m.superChat.currency)}
+                        </span>
+                        <span style={{ fontWeight: 800, color: "var(--label)" }}>
+                          {m.displayName || m.username}
+                        </span>
+                        <span style={{ fontSize: "0.65rem", color: "rgba(var(--fg-rgb), 0.7)" }}>
+                          Lv.{m.userLevel ?? 1}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: "0.68rem", color: "rgba(var(--fg-rgb), 0.6)" }}>
+                        {m.timestamp}
+                      </span>
+                    </div>
+                    <div style={{ color: scStyle.textColor, fontWeight: 600, wordBreak: "break-word" }}>
+                      {m.message}
+                    </div>
                   </div>
                 );
               }
