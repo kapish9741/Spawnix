@@ -229,14 +229,17 @@ export function LiveChatTester({
   };
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: "1.5rem" }}>
-      {/* Stream Video & Room Control Section */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-        {/* Real Live Video Player — Gated by isLive */}
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 400px", gap: "1.5rem" }}>
+      {/* ── Left Column: Video, Encoder Settings, Prediction Widget ── */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}>
+        {/* Real Live Video Player */}
         <LiveVideoPlayer
           streamId={publicStatus?.streamId ?? null}
           streamKey={streamConfig?.streamKey ?? null}
           hlsUrl={publicStatus?.hlsUrl ?? null}
+          masterPlaylistUrl={publicStatus?.masterPlaylistUrl ?? null}
+          availableQualities={publicStatus?.availableQualities ?? []}
+          transcodingStatus={publicStatus?.transcodingStatus ?? undefined}
           embedUrl={streamConfig?.embedUrl}
           isPublicLive={publicStatus ? publicStatus.isLive : false}
           streamTitle={
@@ -263,14 +266,15 @@ export function LiveChatTester({
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
+                background: "var(--bg-tertiary)",
+                border: "1px solid rgba(var(--fg-rgb), 0.12)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 800,
                 fontSize: "1.1rem",
-                color: "#fff",
-                boxShadow: publicStatus?.isLive ? "0 0 16px rgba(229, 9, 20, 0.5)" : "none",
+                color: "var(--label)",
+                boxShadow: "none",
               }}
             >
               {(publicStatus?.creator?.displayName?.[0] || publicStatus?.creator?.username?.[0] || "S").toUpperCase()}
@@ -283,11 +287,11 @@ export function LiveChatTester({
                 {publicStatus?.isLive ? (
                   <>
                     <span className="badge badge-live">● LIVE</span>
-                    <span className="badge" style={{ background: "rgba(229, 9, 20, 0.15)", border: "1px solid rgba(229, 9, 20, 0.4)", color: "#fca5a5", fontSize: "0.72rem" }}>
+                    <span className="badge" style={{ background: "color-mix(in srgb, var(--system-red) 15%, transparent)", border: "1px solid color-mix(in srgb, var(--system-red) 40%, transparent)", color: "#fca5a5", fontSize: "0.72rem" }}>
                       👥 {effectiveViewers} viewers
                     </span>
                     {typeof publicStatus?.totalViews === "number" && publicStatus.totalViews > 0 && (
-                      <span className="badge" style={{ background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)", fontSize: "0.72rem" }}>
+                      <span className="badge" style={{ background: "rgba(var(--fg-rgb), 0.06)", color: "var(--text-secondary)", fontSize: "0.72rem" }}>
                         👁️ {publicStatus.totalViews.toLocaleString()} views
                       </span>
                     )}
@@ -309,13 +313,54 @@ export function LiveChatTester({
             </div>
           </div>
 
-          <button
-            onClick={() => setShowKeyManager(!showKeyManager)}
-            className="btn btn-secondary btn-sm"
-            style={{ fontSize: "0.75rem" }}
-          >
-            {showKeyManager ? "▲ Hide Encoder Settings" : "⚙️ Encoder Settings"}
-          </button>
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              onClick={() => {
+                if (!token) {
+                  onSignInPrompt?.();
+                  return;
+                }
+                const defaultTitle = publicStatus?.streamTitle || `${user?.displayName || user?.username || "Live"} Stream`;
+                setPartyName(`${defaultTitle} Watch Party`);
+                setPartyDescription(`Watching ${defaultTitle} together!`);
+                setShowPartyModal(true);
+              }}
+              className="btn btn-secondary btn-sm"
+              style={{
+                fontSize: "0.78rem",
+                fontWeight: 700,
+                border: "1px solid color-mix(in srgb, var(--tint) 40%, transparent)",
+                color: "var(--tint-text)",
+                boxShadow: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: "0.35rem 0.75rem",
+              }}
+              title="Host a synchronized Watch Party with friends"
+            >
+              🎭 Host Watch Party
+            </button>
+            <button
+              onClick={() => setShowPredictions(!showPredictions)}
+              className="btn btn-secondary btn-sm"
+              style={{
+                fontSize: "0.75rem",
+                background: showPredictions ? "color-mix(in srgb, var(--tint) 20%, transparent)" : undefined,
+                borderColor: showPredictions ? "color-mix(in srgb, var(--tint) 50%, transparent)" : undefined,
+                color: showPredictions ? "var(--tint-text)" : undefined,
+              }}
+            >
+              🎯 {showPredictions ? "Hide Predictions" : "Predictions"}
+            </button>
+            <button
+              onClick={() => setShowKeyManager(!showKeyManager)}
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: "0.75rem" }}
+            >
+              {showKeyManager ? "▲ Hide Settings" : "⚙️ Settings"}
+            </button>
+          </div>
         </div>
 
         {/* Collapsible OBS RTMP Broadcast Ingest & Stream Key */}
