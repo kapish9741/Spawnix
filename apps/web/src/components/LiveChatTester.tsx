@@ -363,20 +363,33 @@ export function LiveChatTester({
           </div>
         </div>
 
-        {/* Collapsible OBS RTMP Broadcast Ingest & Stream Key */}
+        {/* Embedded Virtual Prediction Widget */}
+        {showPredictions && (
+          <PredictionWidget
+            streamId={publicStatus?.streamId || "main"}
+            token={token}
+            user={user}
+            isCreator={isCreator}
+            prediction={activePrediction}
+            onPredictionUpdate={setActivePrediction}
+          />
+        )}
+
+        {/* Collapsible Encoder Settings */}
         {showKeyManager && (
           <StreamKeyManager token={token} user={user} onConfigChange={setStreamConfig} />
         )}
       </div>
 
-      {/* Real-time WebSocket Chat Feed Sidebar */}
+      {/* ── Right Column: Real-time WebSocket Chat & Super Chat ── */}
       <div
         className="card"
         style={{
           display: "flex",
           flexDirection: "column",
-          height: "650px",
+          height: "720px",
           padding: "1rem",
+          position: "relative",
         }}
       >
         {/* Chat Header & WS Status */}
@@ -385,14 +398,33 @@ export function LiveChatTester({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            paddingBottom: "0.75rem",
+            paddingBottom: "0.6rem",
             borderBottom: "1px solid var(--border-subtle)",
-            marginBottom: "0.75rem",
           }}
         >
           <div>
-            <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>Stream Chat</h3>
-            <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Room: {roomId}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--label)" }}>Stream Chat</h3>
+              {user && (
+                <span
+                  title={`Your Level: ${user.level ?? 1}`}
+                  style={{
+                    fontSize: "0.65rem",
+                    fontWeight: 800,
+                    padding: "0.1rem 0.4rem",
+                    borderRadius: "var(--radius-pill)",
+                    background: "color-mix(in srgb, var(--system-orange) 20%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--system-orange) 40%, transparent)",
+                    color: "#fb923c",
+                  }}
+                >
+                  Lv.{user.level ?? 1}
+                </span>
+              )}
+            </div>
+            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+              {roomId} • +5 XP / chat
+            </span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
