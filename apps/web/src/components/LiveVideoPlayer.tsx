@@ -381,6 +381,30 @@ export function LiveVideoPlayer({
           overflow: "hidden",
         }}
       >
+        {/* Floating Watch XP Toast */}
+        {watchXpToast && (
+          <div className="lg-glass"
+            style={{
+              position: "absolute",
+              top: "1rem",
+              right: "1rem",
+              zIndex: 35,
+              color: "#fb923c",
+              fontWeight: 800,
+              fontSize: "0.75rem",
+              padding: "0.35rem 0.75rem",
+              borderRadius: "var(--radius-pill)",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              pointerEvents: "none",
+            }}
+          >
+            <span>⚡</span>
+            <span>{watchXpToast}</span>
+          </div>
+        )}
+
         {/* Real HTML5 Video element with HLS */}
         {playerMode === "hls" && (
           <video
@@ -428,12 +452,12 @@ export function LiveVideoPlayer({
               flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
-              background: "radial-gradient(circle at center, #161622 0%, #09090e 100%)",
+              background: "#08080a",
               padding: "2rem",
               textAlign: "center",
             }}
           >
-            {/* Animated Radar Pulse Icon */}
+            {/* Radar Pulse Icon */}
             <div
               style={{
                 position: "relative",
@@ -450,8 +474,7 @@ export function LiveVideoPlayer({
                   position: "absolute",
                   inset: 0,
                   borderRadius: "50%",
-                  border: "2px solid rgba(224, 122, 95, 0.4)",
-                  animation: "ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
+                  border: "1px solid rgba(255, 255, 255, 0.1)",
                 }}
               />
               <div
@@ -459,11 +482,12 @@ export function LiveVideoPlayer({
                   width: "56px",
                   height: "56px",
                   borderRadius: "50%",
-                  background: "linear-gradient(135deg, #e07a5f 0%, #312e81 100%)",
+                  background: "#18181b",
+                  border: "1px solid rgba(255, 255, 255, 0.12)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  boxShadow: "0 0 30px rgba(224, 122, 95, 0.4)",
+                  boxShadow: "none",
                   zIndex: 2,
                 }}
               >
