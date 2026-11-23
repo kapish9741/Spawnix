@@ -1,23 +1,42 @@
 "use client";
 
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Search,
+  Video,
+  User,
+  Compass,
+  Trophy,
+  Users,
+  Settings,
+  LogOut,
+  Radio,
+  ExternalLink,
+  ChevronDown,
+} from "lucide-react";
 import { WsStatus } from "../lib/useWebSocket";
+import { api } from "../lib/api";
+import { NotificationsMenu } from "./NotificationsMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface NavbarProps {
-  apiStatus: "CHECKING" | "HEALTHY" | "OFFLINE";
-  wsStatus: WsStatus;
+  apiStatus?: "CHECKING" | "HEALTHY" | "OFFLINE";
+  wsStatus?: WsStatus;
   wsServerOnline?: boolean;
   user: any | null;
-  activeTab: string;
   isLive?: boolean;
-  onSelectTab: (tab: string) => void;
-  onRefreshHealth: () => void;
+  activeContext?: string;
+  onRefreshHealth?: () => void;
+  onSignOut?: () => void;
+  onOpenAuth?: () => void;
 }
 
 export function Navbar({
-  apiStatus,
-  wsStatus,
-  wsServerOnline,
+  apiStatus = "HEALTHY",
+  wsStatus = "CONNECTED",
+  wsServerOnline = true,
   user,
   activeTab,
   isLive,
