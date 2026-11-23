@@ -722,34 +722,42 @@ export function LiveChatTester({
                     </div>
                     <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{m.timestamp}</span>
                   </div>
-                  <p style={{ color: "var(--text-primary)", wordBreak: "break-word" }}>{m.message}</p>
+                  <p style={{ color: "var(--text-primary)", wordBreak: "break-word", margin: 0 }}>
+                    {m.message}
+                  </p>
                 </div>
               );
             })
           )}
+          <div ref={chatBottomRef} />
         </div>
 
-        {/* Quick message shortcuts */}
-        <div
-          style={{
-            display: "flex",
-            gap: "0.35rem",
-            padding: "0.5rem 0",
-            overflowX: "auto",
-          }}
-        >
-          {["Hello everyone! 👋", "Awesome stream!", "SpawniX is fast 🚀"].map((txt) => (
-            <button
-              key={txt}
-              onClick={() => sendChatMessage(txt)}
-              disabled={status !== "CONNECTED"}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: "0.7rem", padding: "0.2rem 0.5rem", whiteSpace: "nowrap" }}
-            >
-              {txt}
-            </button>
-          ))}
-        </div>
+        {/* ── Super Chat Modal ── */}
+        {showSuperChatModal && (
+          <div style={{
+            position: "absolute",
+            bottom: "70px",
+            left: "12px",
+            right: "12px",
+            background: "#16161a",
+            border: "1px solid rgba(var(--fg-rgb), 0.12)",
+            borderRadius: "var(--radius-md)",
+            padding: "16px",
+            boxShadow: "0 16px 36px rgba(0, 0, 0, 0.7)",
+            zIndex: 100,
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+              <strong style={{ fontSize: "14px", color: "#fde047", display: "flex", alignItems: "center", gap: "6px" }}>
+                <span>💰</span> Send a Super Chat
+              </strong>
+              <button
+                type="button"
+                onClick={() => setShowSuperChatModal(false)}
+                style={{ background: "transparent", border: "none", color: "var(--label-secondary)", cursor: "pointer", fontSize: "16px" }}
+              >
+                ✕
+              </button>
+            </div>
 
         {/* Input box */}
         <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
