@@ -917,8 +917,31 @@ export function LiveVideoPlayer({
               🔄 Resync
             </button>
 
+            {pipSupported && (
+              <button
+                onClick={togglePictureInPicture}
+                aria-label="Picture in picture"
+                title="Picture in picture"
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#fff",
+                  cursor: "pointer",
+                  padding: "4px",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" aria-hidden>
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <rect x="12" y="11" width="8" height="6" rx="1" fill="#fff" />
+                </svg>
+              </button>
+            )}
+
             <button
               onClick={toggleFullscreen}
+              aria-label="Fullscreen"
               style={{
                 background: "none",
                 border: "none",
