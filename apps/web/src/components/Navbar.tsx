@@ -38,27 +38,33 @@ export function Navbar({
   wsStatus = "CONNECTED",
   wsServerOnline = true,
   user,
-  activeTab,
-  isLive,
-  onSelectTab,
+  isLive = false,
+  activeContext,
   onRefreshHealth,
+  onSignOut,
+  onOpenAuth,
 }: NavbarProps) {
-  const tabs = [
-    { id: "dashboard", label: "🎬 Stream Studio" },
-    { id: "live",      label: "📺 Watch Stream"   },
-    { id: "history",   label: "📜 Watch History"  },
-    { id: "auth",      label: "👤 Profile"        },
-    { id: "users",     label: "👥 Directory"      },
-    { id: "overview",  label: "⚙️ Health"         },
-    { id: "console",   label: "📡 Logs"           },
-  ];
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  const getWsBadgeInfo = () => {
-    if (wsStatus === "CONNECTED")  return { dot: "online",  label: "WS", color: "var(--status-online)" };
-    if (wsStatus === "CONNECTING") return { dot: "loading", label: "WS", color: "var(--status-warning)" };
-    if (wsStatus === "ERROR")      return { dot: "offline", label: "WS", color: "var(--status-live)" };
-    if (!user && wsServerOnline)   return { dot: "online",  label: "WS", color: "#38bdf8" };
-    return { dot: "offline", label: "WS", color: "var(--text-muted)" };
+  // Close menus on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/browse?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
   };
 
   const wsBadge = getWsBadgeInfo();
