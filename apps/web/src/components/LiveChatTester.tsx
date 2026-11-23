@@ -759,8 +759,144 @@ export function LiveChatTester({
               </button>
             </div>
 
-        {/* Input box */}
-        <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+            {superChatError && (
+              <div style={{ background: "color-mix(in srgb, var(--system-red) 15%, transparent)", color: "#fca5a5", padding: "6px 10px", borderRadius: "var(--radius-sm)", fontSize: "11px", marginBottom: "10px" }}>
+                ⚠️ {superChatError}
+              </div>
+            )}
+            {superChatSuccess && (
+              <div style={{ background: "color-mix(in srgb, var(--system-green) 15%, transparent)", color: "#86efac", padding: "6px 10px", borderRadius: "var(--radius-sm)", fontSize: "11px", marginBottom: "10px" }}>
+                ✓ {superChatSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleSendSuperChat} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              {/* Presets */}
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                {[50, 100, 250, 500, 1000, 2000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setSuperChatAmount(amt)}
+                    style={{
+                      padding: "4px 8px",
+                      borderRadius: "var(--radius-sm)",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      border: superChatAmount === amt ? "1px solid #fde047" : "1px solid rgba(var(--fg-rgb), 0.1)",
+                      background: superChatAmount === amt ? "color-mix(in srgb, var(--system-orange) 20%, transparent)" : "rgba(var(--fg-rgb), 0.04)",
+                      color: superChatAmount === amt ? "#fde047" : "#cbd5e1",
+                    }}
+                  >
+                    {formatSuperChatAmount(amt)}
+                  </button>
+                ))}
+              </div>
+
+              {/* Message */}
+              <textarea
+                value={superChatMessage}
+                onChange={(e) => setSuperChatMessage(e.target.value)}
+                placeholder="Highlight your message to the creator..."
+                maxLength={200}
+                rows={2}
+                required
+                style={{
+                  background: "rgba(0, 0, 0, 0.5)",
+                  border: "1px solid rgba(var(--fg-rgb), 0.12)",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "8px",
+                  color: "#fff",
+                  fontSize: "12px",
+                  resize: "none",
+                  outline: "none",
+                }}
+              />
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: "10px", color: "var(--label-secondary)" }}>
+                  {superChatMessage.length}/200 chars
+                </span>
+                <button
+                  type="submit"
+                  disabled={superChatSubmitting || !superChatMessage.trim()}
+                  style={{
+                    background: "linear-gradient(135deg, var(--system-yellow), #ca8a04)",
+                    border: "none",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "6px 14px",
+                    color: "#000",
+                    fontWeight: 800,
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {superChatSubmitting ? "Sending..." : `Send ${formatSuperChatAmount(superChatAmount)}`}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ── Unicode Emoji Picker Popover ── */}
+        {showEmojiPicker && (
+          <div
+            ref={emojiPickerRef}
+            style={{
+              position: "absolute",
+              bottom: "65px",
+              left: "12px",
+              background: "var(--bg-glass-heavy)",
+              border: "1px solid rgba(var(--fg-rgb), 0.15)",
+              borderRadius: "var(--radius-md)",
+              padding: "8px",
+              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6)",
+              display: "grid",
+              gridTemplateColumns: "repeat(6, 1fr)",
+              gap: "4px",
+              zIndex: 90,
+            }}
+          >
+            {EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => handleAddEmoji(emoji)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  fontSize: "1.2rem",
+                  cursor: "pointer",
+                  padding: "4px",
+                  borderRadius: "var(--radius-sm)",
+                  transition: "transform 0.1s ease",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.transform = "scale(1.2)";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)";
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* ── Input bar with Emoji & Super Chat buttons ── */}
+        <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "0.4rem", marginTop: "0.5rem" }}>
+          <button
+            type="button"
+            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+            className="btn btn-secondary btn-sm"
+            style={{ padding: "0.4rem 0.5rem", fontSize: "1rem" }}
+            title="Emoji picker"
+          >
+            😀
+          </button>
+
           <input
             className="input-field"
             style={{ fontSize: "0.85rem" }}
