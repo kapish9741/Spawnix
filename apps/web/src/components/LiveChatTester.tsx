@@ -659,6 +659,9 @@ export function LiveChatTester({
               }
 
               const isMe = user?.username === m.username;
+              const senderLvl = m.userLevel || (isMe ? user?.level || 1 : 1);
+              const topRank = m.topRank;
+
               return (
                 <div
                   key={m.id}
@@ -666,19 +669,57 @@ export function LiveChatTester({
                     background: isMe ? "rgba(224, 122, 95, 0.08)" : "var(--bg-subtle)",
                     border: isMe ? "1px solid rgba(224, 122, 95, 0.2)" : "1px solid var(--border-subtle)",
                     borderRadius: "var(--radius-sm)",
-                    padding: "0.5rem 0.65rem",
+                    padding: "0.45rem 0.6rem",
                     fontSize: "0.8125rem",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.2rem" }}>
-                    <span
-                      style={{
-                        fontWeight: 700,
-                        color: isMe ? "var(--accent-peach)" : "#93c5fd",
-                      }}
-                    >
-                      {m.username}
-                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                      {/* Top 3 rank badge */}
+                      {topRank === 1 ? (
+                        <span title="Rank #1 Leaderboard" style={{ fontSize: "0.8rem" }}>🥇</span>
+                      ) : topRank === 2 ? (
+                        <span title="Rank #2 Leaderboard" style={{ fontSize: "0.8rem" }}>🥈</span>
+                      ) : topRank === 3 ? (
+                        <span title="Rank #3 Leaderboard" style={{ fontSize: "0.8rem" }}>🥉</span>
+                      ) : null}
+
+                      {/* Level badge */}
+                      <span
+                        style={{
+                          fontSize: "0.6rem",
+                          fontWeight: 800,
+                          padding: "0.08rem 0.3rem",
+                          borderRadius: "var(--radius-xs)",
+                          background:
+                            topRank === 1
+                              ? "color-mix(in srgb, var(--system-orange) 25%, transparent)"
+                              : senderLvl >= 10
+                              ? "color-mix(in srgb, var(--system-orange) 20%, transparent)"
+                              : "rgba(100, 116, 139, 0.25)",
+                          border:
+                            topRank === 1
+                              ? "1px solid color-mix(in srgb, var(--system-orange) 60%, transparent)"
+                              : senderLvl >= 10
+                              ? "1px solid color-mix(in srgb, var(--system-orange) 50%, transparent)"
+                              : "1px solid rgba(148, 163, 184, 0.3)",
+                          color: topRank === 1 ? "#fef08a" : senderLvl >= 10 ? "#fbbf24" : "#94a3b8",
+                          letterSpacing: "0.02em",
+                        }}
+                        title={`Level ${senderLvl}`}
+                      >
+                        Lv.{senderLvl}
+                      </span>
+
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          color: isMe ? "var(--accent-peach)" : "#93c5fd",
+                        }}
+                      >
+                        {m.displayName || m.username}
+                      </span>
+                    </div>
                     <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{m.timestamp}</span>
                   </div>
                   <p style={{ color: "var(--text-primary)", wordBreak: "break-word" }}>{m.message}</p>
