@@ -153,13 +153,27 @@ export function LiveVideoPlayer({
         }
       });
 
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
+        const lvl = hls.levels[data.level];
+        if (lvl) {
+          let name = lvl.attrs?.NAME;
+          if (!name) {
+            if (lvl.height >= 1080) name = "1080p";
+            else if (lvl.height >= 720) name = "720p";
+            else if (lvl.height >= 480) name = "480p";
+            else if (lvl.height >= 360) name = "360p";
+            else name = `${lvl.height}p`;
+          }
+          setActiveAutoLevelName(name);
+          if (lvl.width && lvl.height) {
+            setResolution(`${lvl.width}x${lvl.height}`);
+          }
+        }
+      });
+
       hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
         setIsLive(true);
         setStatusMessage("");
-        const details = data.details;
-        if (details && details.totalduration > 0) {
-          // Live stream actively sending chunks
-        }
       });
 
       hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -231,9 +245,17 @@ export function LiveVideoPlayer({
       api.stream.recordView({ streamId: currentStreamId, durationSeconds: 0 }, token || undefined).catch(() => {});
     }
 
-    // Periodic heartbeat every 30s to accrue watch duration and live view stats
+    // Periodic heartbeat every 30s to accrue watch duration and live view stats & XP
     const heartbeatTimer = setInterval(() => {
-      api.stream.recordView({ streamId: currentStreamId, durationSeconds: 30 }, token || undefined).catch(() => {});
+      api.stream
+        .recordView({ streamId: currentStreamId, durationSeconds: 30 }, token || undefined)
+        .then((res: any) => {
+          if (res?.success && res.data?.xpAwarded) {
+            setWatchXpToast(`+${res.data.xpAwarded} XP Watched (Lv. ${res.data.currentLevel})`);
+            setTimeout(() => setWatchXpToast(null), 4000);
+          }
+        })
+        .catch(() => {});
     }, 30000);
 
     return () => clearInterval(heartbeatTimer);
@@ -279,6 +301,53 @@ export function LiveVideoPlayer({
       document.exitFullscreen?.().catch(() => {});
     }
   };
+
+  // Keep watching in a floating window while browsing elsewhere (Chrome, Edge, Safari).
+  const [pipSupported, setPipSupported] = useState(false);
+  useEffect(() => {
+    setPipSupported(typeof document !== "undefined" && document.pictureInPictureEnabled === true);
+  }, []);
+  const togglePictureInPicture = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (document.pictureInPictureElement) {
+      document.exitPictureInPicture().catch(() => {});
+    } else {
+      video.requestPictureInPicture?.().catch(() => {});
+    }
+  };
+
+  const handleSelectQuality = (qualityName: string) => {
+    if (!hlsRef.current) return;
+    if (qualityName === "auto") {
+      hlsRef.current.currentLevel = -1; // Standard native ABR
+      setSelectedQuality("auto");
+    } else {
+      const target = availableLevels.find((l) => l.name === qualityName);
+      if (target) {
+        hlsRef.current.currentLevel = target.index;
+        setSelectedQuality(qualityName);
+        if (target.width && target.height) {
+          setResolution(`${target.width}x${target.height}`);
+        }
+      }
+    }
+    setShowQualityMenu(false);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (qualityMenuRef.current && !qualityMenuRef.current.contains(e.target as Node)) {
+        setShowQualityMenu(false);
+      }
+    };
+    if (showQualityMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showQualityMenu]);
 
   const handleReload = () => {
     cleanupHls();
