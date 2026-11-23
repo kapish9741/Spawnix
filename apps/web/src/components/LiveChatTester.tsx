@@ -544,55 +544,48 @@ export function LiveChatTester({
         {!token && (
           <div
             style={{
-              padding: "0.5rem 0.75rem",
-              background: "rgba(245, 158, 11, 0.1)",
-              border: "1px solid rgba(245, 158, 11, 0.3)",
+              padding: "0.4rem 0.6rem",
+              background: "color-mix(in srgb, var(--system-orange) 10%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--system-orange) 30%, transparent)",
               borderRadius: "var(--radius-sm)",
-              fontSize: "0.75rem",
+              fontSize: "0.72rem",
               color: "#fbbf24",
-              marginBottom: "0.5rem",
+              marginTop: "0.4rem",
             }}
           >
-            Sign in first on the Auth tab to connect to WebSocket chat.
+            Sign in first on the Auth tab to chat and participate.
           </div>
         )}
 
         {lastError && (
           <div
             style={{
-              padding: "0.5rem 0.75rem",
-              background: "rgba(239, 68, 68, 0.1)",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
+              padding: "0.4rem 0.6rem",
+              background: "color-mix(in srgb, var(--system-red) 10%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
               borderRadius: "var(--radius-sm)",
-              fontSize: "0.75rem",
+              fontSize: "0.72rem",
               color: "#f87171",
-              marginBottom: "0.5rem",
+              marginTop: "0.4rem",
             }}
           >
             {lastError}
           </div>
         )}
 
-        {/* Messages List */}
+        {/* ── Messages Feed ── */}
         <div
           style={{
             flex: 1,
             overflowY: "auto",
             display: "flex",
             flexDirection: "column",
-            gap: "0.6rem",
-            paddingRight: "0.25rem",
+            gap: "0.5rem",
+            padding: "0.6rem 0.2rem 0.6rem 0",
           }}
         >
           {messages.length === 0 ? (
-            <div
-              style={{
-                margin: "auto",
-                textAlign: "center",
-                color: "var(--text-muted)",
-                fontSize: "0.85rem",
-              }}
-            >
+            <div style={{ margin: "auto", textAlign: "center", color: "var(--text-muted)", fontSize: "0.85rem" }}>
               <p>No messages yet.</p>
               <p style={{ fontSize: "0.75rem", marginTop: "0.25rem" }}>
                 {status === "CONNECTED" ? "Say hello in the chat!" : "Connect to start receiving chat messages."}
