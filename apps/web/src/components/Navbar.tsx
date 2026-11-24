@@ -150,21 +150,94 @@ export function Navbar({
           </Link>
         </div>
 
-        {/* ── Tab Navigation ── */}
-        <nav style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "0.2rem",
-          background: "var(--bg-input)",
-          padding: "0.25rem",
-          borderRadius: "var(--radius-md)",
-          border: "1px solid var(--border-subtle)",
-          overflow: "auto",
-        }}>
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const isDashboard = tab.id === "dashboard";
-            return (
+        {/* ── CENTER: Global Search Bar ── */}
+        <div style={{ flex: 1, maxWidth: "560px", minWidth: "220px" }}>
+          <form onSubmit={handleSearchSubmit} style={{ position: "relative", width: "100%" }}>
+            <Search
+              size={16}
+              style={{
+                position: "absolute",
+                left: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "var(--label-tertiary)",
+                pointerEvents: "none",
+              }}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search streams, creators, games, categories..."
+              style={{
+                width: "100%",
+                height: "36px",
+                background: "rgba(22, 22, 24, 0.75)",
+                border: "1px solid rgba(var(--fg-rgb), 0.08)",
+                borderRadius: "20px",
+                padding: "0 40px 0 36px",
+                fontSize: "0.82rem",
+                color: "var(--label)",
+                outline: "none",
+                transition: "all 0.2s ease",
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = "rgba(var(--fg-rgb), 0.25)";
+                e.target.style.boxShadow = "none";
+                e.target.style.background = "#141416";
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = "rgba(var(--fg-rgb), 0.08)";
+                e.target.style.boxShadow = "none";
+                e.target.style.background = "rgba(22, 22, 24, 0.75)";
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                right: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "rgba(var(--fg-rgb), 0.08)",
+                borderRadius: "var(--radius-xs)",
+                padding: "1px 5px",
+                fontSize: "0.68rem",
+                color: "var(--label-tertiary)",
+                pointerEvents: "none",
+                fontWeight: 600,
+              }}
+            >
+              /
+            </div>
+          </form>
+        </div>
+
+        {/* ── RIGHT: Actions, Notifications, Profile ── */}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexShrink: 0 }}>
+          {/* Creator Studio CTA */}
+          <Link
+            href="/studio"
+            className="btn btn-primary"
+            style={{
+              padding: "0.4rem 0.85rem",
+              fontSize: "0.78rem",
+              fontWeight: 700,
+              gap: "0.4rem",
+              borderRadius: "var(--radius-sm)",
+              letterSpacing: "0.02em",
+            }}
+          >
+            <Video size={14} />
+            <span>Studio</span>
+            {isLive && <span className="live-dot" style={{ width: 6, height: 6 }} />}
+          </Link>
+
+          <ThemeToggle />
+          {user && <NotificationsMenu />}
+
+          {/* User Profile Menu */}
+          <div style={{ position: "relative" }} ref={profileMenuRef}>
+            {user ? (
               <button
                 key={tab.id}
                 id={`nav-tab-${tab.id}`}
