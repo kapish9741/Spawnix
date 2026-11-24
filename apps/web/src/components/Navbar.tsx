@@ -239,29 +239,47 @@ export function Navbar({
           <div style={{ position: "relative" }} ref={profileMenuRef}>
             {user ? (
               <button
-                key={tab.id}
-                id={`nav-tab-${tab.id}`}
-                onClick={() => onSelectTab(tab.id)}
+                onClick={() => setProfileMenuOpen((v) => !v)}
                 style={{
-                  padding: "0.42rem 0.85rem",
-                  fontSize: "0.8rem",
-                  fontWeight: isActive ? 700 : 500,
-                  color: isActive ? "#ffffff" : "var(--text-secondary)",
-                  background: isActive
-                    ? isDashboard
-                      ? "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)"
-                      : "var(--bg-card-hover)"
-                    : "transparent",
-                  border: "none",
-                  borderRadius: "var(--radius-sm)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  background: "rgba(var(--fg-rgb), 0.05)",
+                  border: "1px solid rgba(var(--fg-rgb), 0.08)",
+                  borderRadius: "20px",
+                  padding: "3px 8px 3px 4px",
                   cursor: "pointer",
+                  color: "var(--label)",
                   transition: "all 0.15s ease",
-                  whiteSpace: "nowrap",
-                  fontFamily: "var(--font-sans)",
-                  boxShadow: isActive && isDashboard ? "0 2px 10px rgba(192,57,43,0.35)" : "none",
                 }}
               >
-                {tab.label}
+                <div
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    background: "var(--bg-tertiary)",
+                    border: "1px solid rgba(var(--fg-rgb), 0.12)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                    color: "var(--label)",
+                    boxShadow: "none",
+                  }}
+                >
+                  {(user.displayName || user.username || "U").charAt(0).toUpperCase()}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", textAlign: "left" }}>
+                  <span style={{ fontSize: "0.78rem", fontWeight: 600, lineHeight: 1.1 }}>
+                    {user.displayName || user.username}
+                  </span>
+                  <span style={{ fontSize: "0.68rem", color: "#fb923c", fontWeight: 700 }}>
+                    Lv.{user.level ?? 1}
+                  </span>
+                </div>
+                <ChevronDown size={14} color="var(--label-tertiary)" />
               </button>
             );
           })}
