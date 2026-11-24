@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { maskStreamKey } from "../lib/streamKey";
 import { api } from "../lib/api";
 
 export interface StreamConfigData {
@@ -81,7 +82,7 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
   if (!token) {
     return (
       <div className="card" style={{ background: "var(--bg-card)" }}>
-        <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#fff", marginBottom: "0.5rem" }}>
+        <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--label)", marginBottom: "0.5rem" }}>
           OBS RTMP Broadcast Ingest
         </h3>
         <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
@@ -92,16 +93,14 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
     );
   }
 
-  const maskedKey = config?.streamKey
-    ? `${config.streamKey.slice(0, 9)}••••••••••••••••••••••••${config.streamKey.slice(-4)}`
-    : "••••••••••••••••••••••••••••••••";
+  const maskedKey = config?.streamKey ? maskStreamKey(config.streamKey) : loading ? "Loading…" : "Unavailable";
 
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
-            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#fff" }}>
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--label)" }}>
               OBS RTMP Ingest Credentials
             </h3>
             <span className="badge badge-peach">Live Ingest</span>
@@ -125,8 +124,8 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
         <div
           style={{
             padding: "0.75rem 1rem",
-            background: "rgba(239, 68, 68, 0.12)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            background: "color-mix(in srgb, var(--system-red) 12%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
             borderRadius: "var(--radius-md)",
             color: "#f87171",
             fontSize: "0.85rem",
@@ -140,8 +139,8 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
         <div
           style={{
             padding: "0.75rem 1rem",
-            background: "rgba(34, 197, 94, 0.12)",
-            border: "1px solid rgba(34, 197, 94, 0.3)",
+            background: "color-mix(in srgb, var(--system-green) 12%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--system-green) 30%, transparent)",
             borderRadius: "var(--radius-md)",
             color: "#4ade80",
             fontSize: "0.85rem",
@@ -155,8 +154,8 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
       {confirmRegen && (
         <div
           style={{
-            background: "rgba(245, 158, 11, 0.08)",
-            border: "1px solid rgba(245, 158, 11, 0.3)",
+            background: "color-mix(in srgb, var(--system-orange) 8%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--system-orange) 30%, transparent)",
             borderRadius: "var(--radius-md)",
             padding: "1rem",
             display: "flex",
@@ -186,14 +185,14 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
         {/* RTMP Server URL */}
         <div>
-          <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.35rem" }}>
+          <label style={{ display: "block", fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 700, marginBottom: "0.35rem" }}>
             RTMP Server URL
           </label>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <input
               readOnly
               className="input-field"
-              value={config?.serverUrl || "rtmp://localhost:1935/live"}
+              value={config?.serverUrl || (loading ? "Loading…" : "Unavailable")}
               style={{ fontFamily: "var(--font-mono)", fontSize: "0.85rem" }}
             />
             <button
@@ -212,7 +211,7 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
         {/* Stream Key */}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
-            <label style={{ fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700 }}>
+            <label style={{ fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 700 }}>
               Stream Key {config?.keyLast4 && `(...${config.keyLast4})`}
             </label>
             <button
@@ -233,7 +232,7 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
             <input
               readOnly
               className="input-field"
-              value={showKey ? config?.streamKey || "" : maskedKey}
+              value={showKey && config?.streamKey ? config.streamKey : maskedKey}
               style={{ fontFamily: "var(--font-mono)", fontSize: "0.85rem" }}
             />
             <button
@@ -259,7 +258,7 @@ export function StreamKeyManager({ token, user, onConfigChange }: StreamKeyManag
           padding: "1rem",
         }}
       >
-        <h4 style={{ fontSize: "0.85rem", fontWeight: 700, color: "#fff", marginBottom: "0.5rem" }}>
+        <h4 style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--label)", marginBottom: "0.5rem" }}>
           📺 Quick OBS Setup Steps:
         </h4>
         <ol style={{ fontSize: "0.8rem", color: "var(--text-secondary)", paddingLeft: "1.25rem", lineHeight: "1.6" }}>
