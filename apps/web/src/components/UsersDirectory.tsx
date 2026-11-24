@@ -268,63 +268,21 @@ export function UsersDirectory() {
 
               <div
                 style={{
-                  width: "42px",
-                  height: "42px",
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #e07a5f 0%, #4338ca 100%)",
+                  marginTop: "auto",
+                  paddingTop: "0.5rem",
+                  borderTop: "1px solid var(--border-subtle)",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "1.1rem",
-                  fontWeight: 700,
-                  color: "#fff",
-                }}
-              >
-                {u.username?.charAt(0).toUpperCase()}
-              </div>
-              <div style={{ overflow: "hidden" }}>
-                <h4 style={{ fontSize: "0.95rem", fontWeight: 700, whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                  {u.displayName || u.username}
-                </h4>
-                <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>@{u.username}</p>
-              </div>
-              <span className="badge badge-peach" style={{ marginLeft: "auto", fontSize: "0.65rem" }}>
-                {u.role || "USER"}
-              </span>
-            </div>
-
-            {u.bio && (
-              <p
-                style={{
-                  fontSize: "0.8rem",
+                  justifyContent: "space-between",
+                  fontSize: "0.7rem",
                   color: "var(--text-muted)",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  display: "-webkit-box",
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: "vertical",
                 }}
               >
-                {u.bio}
-              </p>
-            )}
-
-            <div
-              style={{
-                marginTop: "auto",
-                paddingTop: "0.5rem",
-                borderTop: "1px solid var(--border-subtle)",
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: "0.7rem",
-                color: "var(--text-muted)",
-              }}
-            >
-              <span>ID: {u.id?.substring(0, 8)}...</span>
-              <span style={{ color: "var(--accent-peach)", fontWeight: 600 }}>Inspect Profile →</span>
+                <span>{u.title ? `Title: ${u.title}` : `ID: ${(u.id || u.userId)?.substring(0, 8)}...`}</span>
+                <span style={{ color: "var(--accent-peach)", fontWeight: 600 }}>Inspect Profile →</span>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {filteredUsers.length === 0 && !loading && (
