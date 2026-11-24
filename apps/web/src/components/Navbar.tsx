@@ -346,45 +346,145 @@ export function Navbar({
                   </div>
                 </div>
 
-          {/* WS Status */}
-          <div style={{
-            display: "flex", alignItems: "center", gap: "0.35rem",
-            background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)",
-            padding: "0.3rem 0.7rem", borderRadius: "9999px",
-            fontSize: "0.72rem",
-          }}>
-            <span className={`status-dot ${wsBadge.dot}`} />
-            <span style={{ color: wsBadge.color, fontWeight: 700 }}>{wsBadge.label}</span>
-          </div>
+                <Link
+                  href={`/profile/${user.username}`}
+                  onClick={() => setProfileMenuOpen(false)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.45rem 0.8rem",
+                    fontSize: "0.8rem",
+                    color: "var(--label)",
+                    textDecoration: "none",
+                    borderRadius: "var(--radius-sm)",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(var(--fg-rgb), 0.06)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <User size={15} color="var(--label-secondary)" />
+                  <span>My Profile</span>
+                </Link>
 
-          {/* User avatar */}
-          <div
-            onClick={() => onSelectTab(user ? "dashboard" : "auth")}
-            style={{
-              display: "flex", alignItems: "center", gap: "0.5rem",
-              background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)",
-              padding: "0.3rem 0.7rem 0.3rem 0.45rem",
-              borderRadius: "var(--radius-md)", cursor: "pointer",
-              transition: "border-color 0.15s ease",
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.borderColor = "var(--accent-red-border)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.borderColor = "var(--border-subtle)"; }}
-          >
-            <div style={{
-              width: 22, height: 22, borderRadius: "50%",
-              background: user
-                ? "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)"
-                : "#374151",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: "0.72rem", fontWeight: 700, color: "#fff",
-              flexShrink: 0,
-              boxShadow: user ? "0 0 6px rgba(192,57,43,0.4)" : "none",
-            }}>
-              {user ? (user.username?.charAt(0) || "?").toUpperCase() : "?"}
-            </div>
-            <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>
-              {user ? (user.displayName || user.username) : "Sign In"}
-            </span>
+                <Link
+                  href="/studio"
+                  onClick={() => setProfileMenuOpen(false)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.45rem 0.8rem",
+                    fontSize: "0.8rem",
+                    color: "var(--accent-purple-bright)",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    borderRadius: "var(--radius-sm)",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "color-mix(in srgb, var(--tint) 14%, transparent)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <Video size={15} color="var(--accent-purple-bright)" />
+                  <span>Creator Studio</span>
+                </Link>
+
+                <Link
+                  href="/browse"
+                  onClick={() => setProfileMenuOpen(false)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.45rem 0.8rem",
+                    fontSize: "0.8rem",
+                    color: "var(--label)",
+                    textDecoration: "none",
+                    borderRadius: "var(--radius-sm)",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(var(--fg-rgb), 0.06)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <Compass size={15} color="var(--label-secondary)" />
+                  <span>Browse Streams</span>
+                </Link>
+
+                <Link
+                  href="/leaderboard"
+                  onClick={() => setProfileMenuOpen(false)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.45rem 0.8rem",
+                    fontSize: "0.8rem",
+                    color: "var(--label)",
+                    textDecoration: "none",
+                    borderRadius: "var(--radius-sm)",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(var(--fg-rgb), 0.06)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <Trophy size={15} color="var(--label-secondary)" />
+                  <span>Leaderboard</span>
+                </Link>
+
+                <Link
+                  href="/settings"
+                  onClick={() => setProfileMenuOpen(false)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.45rem 0.8rem",
+                    fontSize: "0.8rem",
+                    color: "var(--label)",
+                    textDecoration: "none",
+                    borderRadius: "var(--radius-sm)",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(var(--fg-rgb), 0.06)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <Settings size={15} color="var(--label-secondary)" />
+                  <span>Settings</span>
+                </Link>
+
+                <div style={{ height: "1px", background: "rgba(var(--fg-rgb), 0.06)", margin: "4px 0" }} />
+
+                <button
+                  onClick={async () => {
+                    setProfileMenuOpen(false);
+                    // Always end the real session; pages may additionally reset their own state.
+                    await api.auth.logout();
+                    if (onSignOut) onSignOut();
+                    // Pages without a handler hold the user in state; reload so they re-read the (now empty) session.
+                    else window.location.reload();
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.45rem 0.8rem",
+                    fontSize: "0.8rem",
+                    color: "#f87171",
+                    background: "transparent",
+                    border: "none",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    borderRadius: "var(--radius-sm)",
+                    width: "100%",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "color-mix(in srgb, var(--system-red) 10%, transparent)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <LogOut size={15} color="#f87171" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
