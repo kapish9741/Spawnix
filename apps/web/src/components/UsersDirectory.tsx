@@ -5,6 +5,8 @@ import { api } from "../lib/api";
 
 export function UsersDirectory() {
   const [users, setUsers] = useState<any[]>([]);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [viewMode, setViewMode] = useState<"all" | "leaderboard">("all");
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
@@ -24,9 +26,25 @@ export function UsersDirectory() {
     }
   };
 
+  const fetchLeaderboard = async () => {
+    setLoading(true);
+    setError(null);
+    const res = await api.xp.getLeaderboard(50);
+    setLoading(false);
+    if (!res.success) {
+      setError(res.error || "Failed to load leaderboard");
+    } else if (res.data) {
+      setLeaderboard(res.data);
+    }
+  };
+
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (viewMode === "all") {
+      fetchUsers();
+    } else {
+      fetchLeaderboard();
+    }
+  }, [viewMode]);
 
   const handleInspectUser = async (username: string) => {
     setDetailLoading(true);
@@ -38,7 +56,7 @@ export function UsersDirectory() {
     }
   };
 
-  const filteredUsers = users.filter((u) => {
+  const filteredUsers = users.filter((u: any) => {
     const term = search.toLowerCase();
     return (
       u.username?.toLowerCase().includes(term) ||
@@ -47,12 +65,56 @@ export function UsersDirectory() {
     );
   });
 
+  const listToRender = viewMode === "all" ? filteredUsers : leaderboard.filter((u: any) => {
+    const term = search.toLowerCase();
+    return (
+      u.username?.toLowerCase().includes(term) ||
+      u.displayName?.toLowerCase().includes(term)
+    );
+  });
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
       {/* Header & Controls */}
       <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
         <div>
-          <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#fff" }}>Users Directory</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.35rem" }}>
+            <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--label)" }}>
+              {viewMode === "all" ? "Users Directory" : "🏆 Platform XP Leaderboard"}
+            </h2>
+            <div style={{ display: "flex", background: "var(--bg-input)", borderRadius: "var(--radius-sm)", padding: "0.15rem", border: "1px solid var(--border-subtle)" }}>
+              <button
+                onClick={() => setViewMode("all")}
+                style={{
+                  background: viewMode === "all" ? "var(--bg-card-hover)" : "transparent",
+                  color: viewMode === "all" ? "#fff" : "var(--text-secondary)",
+                  border: "none",
+                  borderRadius: "var(--radius-xs)",
+                  fontSize: "0.75rem",
+                  fontWeight: viewMode === "all" ? 700 : 500,
+                  padding: "0.25rem 0.6rem",
+                  cursor: "pointer",
+                }}
+              >
+                👥 All Users
+              </button>
+              <button
+                onClick={() => setViewMode("leaderboard")}
+                style={{
+                  background: viewMode === "leaderboard" ? "linear-gradient(135deg, color-mix(in srgb, var(--system-red) 40%, transparent) 0%, color-mix(in srgb, var(--system-orange) 40%, transparent) 100%)" : "transparent",
+                  color: viewMode === "leaderboard" ? "#fb923c" : "var(--text-secondary)",
+                  border: "none",
+                  borderRadius: "var(--radius-xs)",
+                  fontSize: "0.75rem",
+                  fontWeight: viewMode === "leaderboard" ? 700 : 500,
+                  padding: "0.25rem 0.6rem",
+                  cursor: "pointer",
+                }}
+              >
+                🏆 XP Leaderboard
+              </button>
+            </div>
+          </div>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
             Live records fetched from PostgreSQL via <code>GET /api/v1/users</code>
           </p>
