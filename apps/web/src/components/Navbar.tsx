@@ -281,33 +281,70 @@ export function Navbar({
                 </div>
                 <ChevronDown size={14} color="var(--label-tertiary)" />
               </button>
-            );
-          })}
-        </nav>
+            ) : (
+              <button
+                onClick={() => {
+                  if (onOpenAuth) onOpenAuth();
+                  else router.push("/profile/me");
+                }}
+                className="btn btn-secondary btn-sm"
+                style={{
+                  borderRadius: "20px",
+                  padding: "0.35rem 0.9rem",
+                  fontSize: "0.78rem",
+                  fontWeight: 600,
+                }}
+              >
+                <User size={14} />
+                <span>Sign In</span>
+              </button>
+            )}
 
-        {/* ── Status Indicators + User ── */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
-          {/* API Status */}
-          <div
-            onClick={onRefreshHealth}
-            title="Click to refresh"
-            style={{
-              display: "flex", alignItems: "center", gap: "0.35rem",
-              background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)",
-              padding: "0.3rem 0.7rem", borderRadius: "9999px",
-              fontSize: "0.72rem", cursor: "pointer",
-            }}
-          >
-            <span className={`status-dot ${apiStatus === "HEALTHY" ? "online" : apiStatus === "OFFLINE" ? "offline" : "loading"}`} />
-            <span style={{
-              color: apiStatus === "HEALTHY" ? "var(--status-online)"
-                   : apiStatus === "OFFLINE"  ? "var(--status-live)"
-                   : "var(--status-warning)",
-              fontWeight: 700,
-            }}>
-              {apiStatus === "HEALTHY" ? "API OK" : apiStatus === "OFFLINE" ? "API DOWN" : "..."}
-            </span>
-          </div>
+            {/* Profile Dropdown */}
+            {profileMenuOpen && user && (
+              <div className="lg-glass"
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 10px)",
+                  right: 0,
+                  width: "230px",
+                  borderRadius: "var(--radius-md)",
+                  padding: "0.4rem",
+                  zIndex: 150,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "2px",
+                }}
+              >
+                <div
+                  style={{
+                    padding: "0.6rem 0.8rem",
+                    borderBottom: "1px solid rgba(var(--fg-rgb), 0.06)",
+                    marginBottom: "4px",
+                  }}
+                >
+                  <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--label)" }}>
+                    {user.displayName || user.username}
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "var(--label-secondary)" }}>@{user.username}</div>
+                  <div
+                    style={{
+                      marginTop: "6px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "rgba(251, 146, 60, 0.12)",
+                      border: "1px solid rgba(251, 146, 60, 0.3)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "2px 8px",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      color: "#fb923c",
+                    }}
+                  >
+                    ⚡ {user.xp ?? 0} XP • Level {user.level ?? 1}
+                  </div>
+                </div>
 
           {/* WS Status */}
           <div style={{
