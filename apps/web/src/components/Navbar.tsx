@@ -67,48 +67,87 @@ export function Navbar({
     }
   };
 
-  const wsBadge = getWsBadgeInfo();
-
   return (
-    <header style={{
-      background: "rgba(8,8,9,0.92)",
-      backdropFilter: "blur(16px)",
-      borderBottom: "1px solid var(--border-subtle)",
-      position: "sticky",
-      top: 0,
-      zIndex: 50,
-      padding: "0.75rem 1.5rem",
-    }}>
-      <div style={{
-        maxWidth: "1380px",
-        margin: "0 auto",
+    <header className="lg-glass"
+      style={{
+        position: "sticky",
+        top: "10px",
+        zIndex: 100,
+        height: "56px",
+        margin: "10px 12px 0",
+        borderRadius: "var(--radius-xl)",
         display: "flex",
         alignItems: "center",
-        justifyContent: "space-between",
-        gap: "1rem",
-      }}>
-        {/* ── Brand ── */}
-        <div
-          onClick={() => onSelectTab("dashboard")}
-          style={{ display: "flex", alignItems: "center", gap: "0.6rem", cursor: "pointer", flexShrink: 0 }}
-        >
-          <div style={{
-            width: 30, height: 30, borderRadius: 8,
-            background: "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            boxShadow: isLive ? "0 0 16px rgba(231,76,60,0.6)" : "0 0 10px rgba(192,57,43,0.3)",
-            transition: "box-shadow 0.4s ease",
-          }}>
-            <span style={{ fontWeight: 900, fontSize: "14px", color: "#fff" }}>S</span>
-          </div>
-          <span style={{ fontWeight: 800, fontSize: "1.1rem", letterSpacing: "-0.03em", color: "#fff" }}>
-            SPAWNIX
-          </span>
-          {isLive && (
-            <span className="badge badge-live" style={{ fontSize: "0.65rem", padding: "0.12rem 0.5rem" }}>
-              LIVE
-            </span>
-          )}
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "1800px",
+          margin: "0 auto",
+          padding: "0 1.25rem",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "1.5rem",
+        }}
+      >
+        {/* ── LEFT: SpawniX Logo ── */}
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexShrink: 0 }}>
+          <Link
+            href="/"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.65rem",
+              textDecoration: "none",
+              color: "inherit",
+            }}
+          >
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 7,
+                background: "var(--tint)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: "none",
+              }}
+            >
+              <Radio size={17} color="#ffffff" strokeWidth={2.5} />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <span
+                style={{
+                  fontWeight: 800,
+                  fontSize: "1.15rem",
+                  letterSpacing: "-0.03em",
+                  color: "var(--label)",
+                }}
+              >
+                SPAWNIX
+              </span>
+              {activeContext && (
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    color: "var(--accent-purple-bright)",
+                    background: "color-mix(in srgb, var(--tint) 16%, transparent)",
+                    padding: "0.15rem 0.45rem",
+                    borderRadius: "var(--radius-xs)",
+                    border: "1px solid color-mix(in srgb, var(--tint) 30%, transparent)",
+                    textTransform: "none",
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  {activeContext}
+                </span>
+              )}
+            </div>
+          </Link>
         </div>
 
         {/* ── Tab Navigation ── */}
