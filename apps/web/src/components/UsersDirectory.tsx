@@ -116,7 +116,9 @@ export function UsersDirectory() {
             </div>
           </div>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
-            Live records fetched from PostgreSQL via <code>GET /api/v1/users</code>
+            {viewMode === "all"
+              ? "Live records fetched from PostgreSQL via GET /api/v1/users"
+              : "Top ranked users by earned XP from watch time and chat interactions"}
           </p>
         </div>
 
@@ -128,7 +130,11 @@ export function UsersDirectory() {
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: "240px", fontSize: "0.85rem" }}
           />
-          <button onClick={fetchUsers} disabled={loading} className="btn btn-secondary btn-sm">
+          <button
+            onClick={() => (viewMode === "all" ? fetchUsers() : fetchLeaderboard())}
+            disabled={loading}
+            className="btn btn-secondary btn-sm"
+          >
             {loading ? "Refreshing..." : "🔄 Refresh"}
           </button>
         </div>
@@ -138,8 +144,8 @@ export function UsersDirectory() {
         <div
           style={{
             padding: "0.75rem 1rem",
-            background: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            background: "color-mix(in srgb, var(--system-red) 10%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
             borderRadius: "var(--radius-md)",
             color: "#f87171",
             fontSize: "0.85rem",
@@ -149,7 +155,7 @@ export function UsersDirectory() {
         </div>
       )}
 
-      {/* Grid of Users */}
+      {/* Grid of Users / Leaderboard */}
       <div
         style={{
           display: "grid",
@@ -157,20 +163,109 @@ export function UsersDirectory() {
           gap: "1rem",
         }}
       >
-        {filteredUsers.map((u) => (
-          <div
-            key={u.id}
-            className="card"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.75rem",
-              padding: "1.25rem",
-              cursor: "pointer",
-            }}
-            onClick={() => handleInspectUser(u.username)}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        {listToRender.map((u: any, idx: number) => {
+          const rank = u.rank || idx + 1;
+          const isTop3 = viewMode === "leaderboard" && rank <= 3;
+          const rankBadge =
+            rank === 1 ? "🥇 1st" : rank === 2 ? "🥈 2nd" : rank === 3 ? "🥉 3rd" : `#${rank}`;
+
+          return (
+            <div
+              key={u.id || u.userId || idx}
+              className="card"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+                padding: "1.25rem",
+                cursor: "pointer",
+                border: isTop3 ? "1px solid color-mix(in srgb, var(--system-orange) 50%, transparent)" : "1px solid var(--border-subtle)",
+                background: isTop3 ? "linear-gradient(135deg, color-mix(in srgb, var(--system-red) 6%, transparent) 0%, color-mix(in srgb, var(--system-orange) 4%, transparent) 100%)" : "var(--bg-card)",
+              }}
+              onClick={() => handleInspectUser(u.username)}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                {viewMode === "leaderboard" && (
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      fontWeight: 900,
+                      color: rank === 1 ? "#fbbf24" : rank === 2 ? "#e2e8f0" : rank === 3 ? "#fb923c" : "var(--text-muted)",
+                      minWidth: "32px",
+                      textAlign: "center",
+                    }}
+                  >
+                    {rankBadge}
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    width: "42px",
+                    height: "42px",
+                    borderRadius: "50%",
+                    background: "linear-gradient(135deg, #e07a5f 0%, #4338ca 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "1.1rem",
+                    fontWeight: 700,
+                    color: "#fff",
+                    flexShrink: 0,
+                  }}
+                >
+                  {u.username?.charAt(0).toUpperCase()}
+                </div>
+                <div style={{ overflow: "hidden", flex: 1 }}>
+                  <h4 style={{ fontSize: "0.95rem", fontWeight: 700, whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+                    {u.displayName || u.username}
+                  </h4>
+                  <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>@{u.username}</p>
+                </div>
+
+                {u.role && (
+                  <span className="badge badge-peach" style={{ marginLeft: "auto", fontSize: "0.65rem" }}>
+                    {u.role}
+                  </span>
+                )}
+              </div>
+
+              {/* Level & XP row */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(0,0,0,0.2)", padding: "0.35rem 0.6rem", borderRadius: "var(--radius-sm)" }}>
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    fontWeight: 800,
+                    padding: "0.1rem 0.45rem",
+                    borderRadius: "var(--radius-pill)",
+                    background: "color-mix(in srgb, var(--system-orange) 20%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--system-orange) 40%, transparent)",
+                    color: "#fb923c",
+                  }}
+                >
+                  Level {u.level ?? 1}
+                </span>
+                <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--label)" }}>
+                  {(u.xp ?? 0).toLocaleString()} <span style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>XP</span>
+                </span>
+              </div>
+
+              {u.bio && (
+                <p
+                  style={{
+                    fontSize: "0.8rem",
+                    color: "var(--text-muted)",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    display: "-webkit-box",
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: "vertical",
+                  }}
+                >
+                  {u.bio}
+                </p>
+              )}
+
               <div
                 style={{
                   width: "42px",
