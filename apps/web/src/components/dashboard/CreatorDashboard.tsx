@@ -107,12 +107,13 @@ export function CreatorDashboard({ user, token, onViewAsAudience, onLiveChange: 
         }}>
           <div style={{
             width: 40, height: 40, borderRadius: "50%",
-            background: "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
+            background: "var(--bg-tertiary)",
+            border: "1px solid rgba(var(--fg-rgb), 0.12)",
             display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: "1rem", fontWeight: 800, color: "#fff",
+            fontSize: "1rem", fontWeight: 800, color: "var(--label)",
             marginBottom: "0.6rem",
-            boxShadow: isLive ? "0 0 14px rgba(231,76,60,0.6)" : "none",
-            transition: "box-shadow 0.4s ease",
+            boxShadow: "none",
+            transition: "none",
           }}>
             {(user?.username?.[0] || user?.displayName?.[0] || "U").toUpperCase()}
           </div>
@@ -125,7 +126,7 @@ export function CreatorDashboard({ user, token, onViewAsAudience, onLiveChange: 
           {isLive && (
             <div style={{ marginTop: "0.6rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
               <span className="status-dot live" />
-              <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--accent-red-bright)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--accent-red-bright)", textTransform: "none", letterSpacing: "0.01em" }}>
                 Live Now
               </span>
             </div>
@@ -175,9 +176,8 @@ export function CreatorDashboard({ user, token, onViewAsAudience, onLiveChange: 
                 marginLeft: "auto",
                 width: 7, height: 7, borderRadius: "50%",
                 background: "var(--accent-red-bright)",
-                boxShadow: "0 0 8px var(--accent-red-bright)",
+                boxShadow: "none",
                 flexShrink: 0,
-                animation: "pulse 1s infinite",
               }} />
             )}
           </button>
@@ -196,7 +196,7 @@ export function CreatorDashboard({ user, token, onViewAsAudience, onLiveChange: 
               borderRadius: "var(--radius-md)",
               fontSize: "0.82rem",
               fontWeight: 600,
-              background: "rgba(255,255,255,0.04)",
+              background: "rgba(var(--fg-rgb), 0.04)",
               border: "1px solid var(--border-subtle)",
               color: "var(--text-secondary)",
               cursor: "pointer",
@@ -221,15 +221,15 @@ export function CreatorDashboard({ user, token, onViewAsAudience, onLiveChange: 
             gap: "0.5rem",
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>Total Streams</span>
+              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "none", letterSpacing: "0.04em" }}>Total Streams</span>
               <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "var(--text-primary)" }}>{stats.totalStreams}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>Followers</span>
+              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "none", letterSpacing: "0.04em" }}>Followers</span>
               <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "var(--text-primary)" }}>{stats.followerCount}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>Total Views</span>
+              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "none", letterSpacing: "0.04em" }}>Total Views</span>
               <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "var(--accent-red-bright)" }}>{stats.totalViews}</span>
             </div>
           </div>
