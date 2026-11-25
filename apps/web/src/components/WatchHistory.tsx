@@ -129,8 +129,8 @@ export function WatchHistory({
             width: 72,
             height: 72,
             borderRadius: "50%",
-            background: "rgba(229, 9, 20, 0.12)",
-            border: "1px solid rgba(229, 9, 20, 0.3)",
+            background: "color-mix(in srgb, var(--system-red) 12%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -139,7 +139,7 @@ export function WatchHistory({
         >
           📜
         </div>
-        <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fff" }}>
+        <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--label)" }}>
           Track What You Watch
         </h2>
         <p style={{ color: "var(--text-secondary)", maxWidth: "420px", fontSize: "0.9rem", lineHeight: "1.6" }}>
@@ -149,12 +149,11 @@ export function WatchHistory({
           onClick={onSignInPrompt}
           className="btn btn-primary"
           style={{
-            background: "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
-            boxShadow: "0 0 16px rgba(229, 9, 20, 0.4)",
             fontWeight: 700,
+            boxShadow: "none",
           }}
         >
-          ⚡ Sign In to View History
+          Sign In to View History
         </button>
       </div>
     );
@@ -170,7 +169,7 @@ export function WatchHistory({
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
             <span style={{ fontSize: "1.4rem" }}>📜</span>
-            <h1 style={{ fontSize: "1.6rem", fontWeight: 800, letterSpacing: "-0.03em", color: "#fff" }}>
+            <h1 style={{ fontSize: "1.6rem", fontWeight: 800, letterSpacing: "-0.03em", color: "var(--label)" }}>
               User Watch History
             </h1>
           </div>
@@ -196,7 +195,7 @@ export function WatchHistory({
               disabled={clearing}
               className="btn btn-secondary btn-sm"
               style={{
-                borderColor: "rgba(229, 9, 20, 0.3)",
+                borderColor: "color-mix(in srgb, var(--system-red) 30%, transparent)",
                 color: "#fca5a5",
                 display: "flex",
                 alignItems: "center",
@@ -228,10 +227,10 @@ export function WatchHistory({
               borderRadius: "var(--radius-lg)",
             }}
           >
-            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700 }}>
+            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 700 }}>
               Streams Watched
             </span>
-            <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fff", marginTop: "0.25rem" }}>
+            <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--label)", marginTop: "0.25rem" }}>
               {history.length}
             </div>
           </div>
@@ -245,7 +244,7 @@ export function WatchHistory({
               borderRadius: "var(--radius-lg)",
             }}
           >
-            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700 }}>
+            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 700 }}>
               Total Time Watched
             </span>
             <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--accent-red-bright)", marginTop: "0.25rem" }}>
@@ -262,11 +261,28 @@ export function WatchHistory({
               borderRadius: "var(--radius-lg)",
             }}
           >
-            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700 }}>
+            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 700 }}>
               Creators Explored
             </span>
-            <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "#e2e8f0", marginTop: "0.25rem" }}>
+            <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--label)", marginTop: "0.25rem" }}>
               {distinctCreators}
+            </div>
+          </div>
+
+          <div
+            className="card"
+            style={{
+              padding: "1rem 1.25rem",
+              background: "linear-gradient(135deg, color-mix(in srgb, var(--system-red) 8%, transparent) 0%, color-mix(in srgb, var(--system-orange) 5%, transparent) 100%)",
+              border: "1px solid color-mix(in srgb, var(--system-orange) 30%, transparent)",
+              borderRadius: "var(--radius-lg)",
+            }}
+          >
+            <span style={{ fontSize: "0.72rem", color: "#fb923c", textTransform: "none", fontWeight: 700 }}>
+              ⚡ Watch XP Earned
+            </span>
+            <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fb923c", marginTop: "0.25rem" }}>
+              +{Math.round((totalWatchSeconds / 30) * 10).toLocaleString()} XP
             </div>
           </div>
         </div>
