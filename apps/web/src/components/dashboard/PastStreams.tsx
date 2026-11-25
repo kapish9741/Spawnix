@@ -101,7 +101,7 @@ export function PastStreams({ token }: PastStreamsProps) {
               textAlign: "center",
             }}>
               <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1 }}>{value}</div>
-              <div style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginTop: "0.3rem" }}>{label}</div>
+              <div style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--text-muted)", textTransform: "none", letterSpacing: "0.04em", marginTop: "0.3rem" }}>{label}</div>
             </div>
           ))}
         </div>
@@ -131,7 +131,7 @@ export function PastStreams({ token }: PastStreamsProps) {
             alignItems: "center",
           }}>
             {["", "Stream", "Category", "Duration", "Views", "Peak"].map((h) => (
-              <span key={h} style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              <span key={h} style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--text-muted)", textTransform: "none", letterSpacing: "0.01em" }}>
                 {h}
               </span>
             ))}
