@@ -292,8 +292,8 @@ export function WatchHistory({
       {error && (
         <div
           style={{
-            background: "rgba(229, 9, 20, 0.15)",
-            border: "1px solid rgba(229, 9, 20, 0.4)",
+            background: "color-mix(in srgb, var(--system-red) 15%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--system-red) 40%, transparent)",
             color: "#fca5a5",
             padding: "0.85rem 1.25rem",
             borderRadius: "var(--radius-md)",
@@ -313,7 +313,7 @@ export function WatchHistory({
               className="card"
               style={{
                 height: 110,
-                background: "rgba(255, 255, 255, 0.02)",
+                background: "rgba(var(--fg-rgb), 0.02)",
                 animation: "pulse 1.5s infinite",
                 border: "1px solid var(--border-subtle)",
               }}
@@ -340,7 +340,7 @@ export function WatchHistory({
           }}
         >
           <div style={{ fontSize: "3rem" }}>🎬</div>
-          <h3 style={{ fontSize: "1.2rem", fontWeight: 700, color: "#fff" }}>
+          <h3 style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--label)" }}>
             No Watch History Yet
           </h3>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", maxWidth: 360, lineHeight: 1.5 }}>
@@ -382,7 +382,7 @@ export function WatchHistory({
                 transition: "all 0.2s ease",
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "rgba(229, 9, 20, 0.4)";
+                e.currentTarget.style.borderColor = "color-mix(in srgb, var(--system-red) 40%, transparent)";
                 e.currentTarget.style.transform = "translateY(-1px)";
               }}
               onMouseLeave={(e) => {
@@ -399,7 +399,7 @@ export function WatchHistory({
                   overflow: "hidden",
                   position: "relative",
                   background: "linear-gradient(135deg, #181822 0%, #0d0d14 100%)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  border: "1px solid rgba(var(--fg-rgb), 0.08)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -444,11 +444,11 @@ export function WatchHistory({
                     bottom: 6,
                     right: 6,
                     background: "rgba(0,0,0,0.85)",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                    borderRadius: "4px",
+                    border: "1px solid rgba(var(--fg-rgb), 0.12)",
+                    borderRadius: "var(--radius-xs)",
                     padding: "0.15rem 0.4rem",
                     fontSize: "0.68rem",
-                    color: "#f1f5f9",
+                    color: "var(--label)",
                     fontWeight: 700,
                   }}
                 >
@@ -463,7 +463,7 @@ export function WatchHistory({
                     style={{
                       fontSize: "1rem",
                       fontWeight: 700,
-                      color: "#fff",
+                      color: "var(--label)",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -476,9 +476,9 @@ export function WatchHistory({
                       style={{
                         fontSize: "0.7rem",
                         padding: "0.15rem 0.45rem",
-                        borderRadius: "4px",
-                        background: "rgba(229, 9, 20, 0.12)",
-                        border: "1px solid rgba(229, 9, 20, 0.3)",
+                        borderRadius: "var(--radius-xs)",
+                        background: "color-mix(in srgb, var(--system-red) 12%, transparent)",
+                        border: "1px solid color-mix(in srgb, var(--system-red) 30%, transparent)",
                         color: "var(--accent-red-bright)",
                         fontWeight: 600,
                       }}
@@ -495,7 +495,7 @@ export function WatchHistory({
                       width: 20,
                       height: 20,
                       borderRadius: "50%",
-                      background: "linear-gradient(135deg, var(--accent-red) 0%, #8B0000 100%)",
+                      background: "var(--tint)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -515,10 +515,12 @@ export function WatchHistory({
                 </div>
 
                 {/* Total Views & Stream status telemetry */}
-                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.25rem", fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.25rem", fontSize: "0.75rem", color: "var(--text-muted)", flexWrap: "wrap" }}>
                   <span>👁️ {item.totalViews?.toLocaleString() || 0} stream views</span>
                   <span>•</span>
                   <span>Watched: <strong style={{ color: "var(--accent-red-bright)" }}>{formatDuration(item.watchDurationSeconds)}</strong></span>
+                  <span>•</span>
+                  <span style={{ color: "#fb923c", fontWeight: 700 }}>⚡ +{Math.round((item.watchDurationSeconds / 30) * 10)} XP</span>
                 </div>
               </div>
 
