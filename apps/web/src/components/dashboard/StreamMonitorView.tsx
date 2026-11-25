@@ -389,7 +389,7 @@ export function StreamMonitorView({
           background: isLive
             ? "color-mix(in srgb, var(--system-red) 8%, transparent)"
             : isIngesting
-            ? "rgba(234, 179, 8, 0.08)"
+            ? "color-mix(in srgb, var(--system-orange) 8%, transparent)"
             : "rgba(30, 41, 59, 0.3)",
           borderBottom: "1px solid var(--border-subtle)",
           fontSize: "0.8rem",
@@ -413,7 +413,7 @@ export function StreamMonitorView({
               fontSize: "0.75rem",
               background: "rgba(0,0,0,0.4)",
               padding: "0.15rem 0.5rem",
-              borderRadius: "4px",
+              borderRadius: "var(--radius-xs)",
               color: "#fff",
             }}
           >
@@ -471,7 +471,7 @@ export function StreamMonitorView({
                   position: "absolute",
                   inset: 0,
                   borderRadius: "50%",
-                  border: "2px solid rgba(229, 9, 20, 0.2)",
+                  border: "2px solid color-mix(in srgb, var(--system-red) 20%, transparent)",
                 }}
               />
               <div
@@ -479,7 +479,7 @@ export function StreamMonitorView({
                   position: "absolute",
                   inset: 0,
                   borderRadius: "50%",
-                  border: "2px solid rgba(229, 9, 20, 0.4)",
+                  border: "2px solid color-mix(in srgb, var(--system-red) 40%, transparent)",
                   animation: "radar-ring 2.5s ease-out infinite",
                 }}
               />
@@ -497,7 +497,7 @@ export function StreamMonitorView({
               </div>
             </div>
 
-            <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "0.35rem", color: "#fff" }}>
+            <h3 style={{ fontSize: "1.15rem", fontWeight: 800, marginBottom: "0.35rem", color: "var(--label)" }}>
               Waiting for OBS Encoder Ingest
             </h3>
             <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", maxWidth: "460px", marginBottom: "1.25rem", lineHeight: "1.5" }}>
@@ -558,10 +558,10 @@ export function StreamMonitorView({
               <button
                 onClick={togglePlay}
                 style={{
-                  background: "rgba(255,255,255,0.15)",
+                  background: "rgba(var(--fg-rgb), 0.15)",
                   border: "none",
-                  color: "#fff",
-                  borderRadius: "6px",
+                  color: "var(--label)",
+                  borderRadius: "var(--radius-sm)",
                   padding: "0.3rem 0.6rem",
                   cursor: "pointer",
                   fontSize: "0.85rem",
@@ -574,10 +574,10 @@ export function StreamMonitorView({
               <button
                 onClick={toggleMute}
                 style={{
-                  background: isMuted ? "rgba(239, 68, 68, 0.25)" : "rgba(255,255,255,0.15)",
-                  border: `1px solid ${isMuted ? "rgba(239, 68, 68, 0.4)" : "transparent"}`,
+                  background: isMuted ? "color-mix(in srgb, var(--system-red) 25%, transparent)" : "rgba(var(--fg-rgb), 0.15)",
+                  border: `1px solid ${isMuted ? "color-mix(in srgb, var(--system-red) 40%, transparent)" : "transparent"}`,
                   color: isMuted ? "#fca5a5" : "#fff",
-                  borderRadius: "6px",
+                  borderRadius: "var(--radius-sm)",
                   padding: "0.3rem 0.6rem",
                   cursor: "pointer",
                   fontSize: "0.85rem",
@@ -601,7 +601,7 @@ export function StreamMonitorView({
                 style={{ width: "70px", accentColor: "var(--accent-red)" }}
               />
 
-              <span style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.6)" }}>
+              <span style={{ fontSize: "0.72rem", color: "rgba(var(--fg-rgb), 0.6)" }}>
                 (Monitor is muted to prevent mic echo)
               </span>
             </div>
@@ -611,10 +611,10 @@ export function StreamMonitorView({
               <button
                 onClick={initPlayer}
                 style={{
-                  background: "rgba(255,255,255,0.1)",
+                  background: "rgba(var(--fg-rgb), 0.1)",
                   border: "none",
-                  color: "#fff",
-                  borderRadius: "6px",
+                  color: "var(--label)",
+                  borderRadius: "var(--radius-sm)",
                   padding: "0.3rem 0.6rem",
                   cursor: "pointer",
                   fontSize: "0.78rem",
@@ -632,10 +632,10 @@ export function StreamMonitorView({
                   }
                 }}
                 style={{
-                  background: "rgba(255,255,255,0.1)",
+                  background: "rgba(var(--fg-rgb), 0.1)",
                   border: "none",
-                  color: "#fff",
-                  borderRadius: "6px",
+                  color: "var(--label)",
+                  borderRadius: "var(--radius-sm)",
                   padding: "0.3rem 0.6rem",
                   cursor: "pointer",
                   fontSize: "0.78rem",
