@@ -285,7 +285,7 @@ export function UsersDirectory() {
         })}
       </div>
 
-      {filteredUsers.length === 0 && !loading && (
+      {listToRender.length === 0 && !loading && (
         <div
           className="card"
           style={{ textAlign: "center", padding: "3rem 1rem", color: "var(--text-muted)" }}
@@ -301,10 +301,11 @@ export function UsersDirectory() {
       {selectedUser && (
         <div
           style={{
+            WebkitBackdropFilter: "blur(8px)",
             position: "fixed",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.75)",
-            backdropFilter: "blur(6px)",
+            background: "rgba(0, 0, 0, 0.45)",
+            backdropFilter: "blur(8px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -333,6 +334,32 @@ export function UsersDirectory() {
               >
                 ✕
               </button>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem", background: "var(--bg-subtle)", padding: "0.85rem", borderRadius: "var(--radius-sm)", marginBottom: "1rem", border: "1px solid var(--border-subtle)" }}>
+              <div style={{
+                width: 44, height: 44, borderRadius: "50%",
+                background: "linear-gradient(135deg, #e50914 0%, #ea580c 100%)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontWeight: 800, fontSize: "1.2rem", color: "#fff"
+              }}>
+                {selectedUser.username?.charAt(0).toUpperCase()}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <span style={{ fontWeight: 800, fontSize: "1rem", color: "var(--label)" }}>{selectedUser.displayName || selectedUser.username}</span>
+                  <span style={{
+                    fontSize: "0.68rem", fontWeight: 800, padding: "0.1rem 0.45rem",
+                    borderRadius: "var(--radius-pill)", background: "color-mix(in srgb, var(--system-orange) 25%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--system-orange) 50%, transparent)", color: "#fb923c"
+                  }}>
+                    Level {selectedUser.level ?? 1}
+                  </span>
+                </div>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
+                  @{selectedUser.username} • {(selectedUser.xp ?? 0).toLocaleString()} XP
+                </div>
+              </div>
             </div>
 
             <pre
