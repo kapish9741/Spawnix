@@ -212,10 +212,8 @@ export function StreamMonitorView({
         border: `1px solid ${isLive ? "var(--accent-red-border)" : "var(--border-subtle)"}`,
         borderRadius: "var(--radius-xl)",
         overflow: "hidden",
-        boxShadow: isLive
-          ? "0 0 35px rgba(229, 9, 20, 0.15), 0 8px 32px rgba(0, 0, 0, 0.6)"
-          : "0 8px 32px rgba(0, 0, 0, 0.4)",
-        transition: "all 0.3s ease",
+        boxShadow: "none",
+        transition: "border-color 0.2s ease",
       }}
     >
       {/* ── Top Bar: Dual Status & Broadcast Controls ── */}
@@ -235,17 +233,17 @@ export function StreamMonitorView({
           {/* Streamer Monitor Badge */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
             <span style={{ fontSize: "1.1rem" }}>📺</span>
-            <span style={{ fontWeight: 800, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "#fff" }}>
+            <span style={{ fontWeight: 800, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "var(--label)" }}>
               STREAM VIEW
             </span>
             <span
               style={{
                 fontSize: "0.68rem",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
+                textTransform: "none",
+                letterSpacing: "0.01em",
                 padding: "0.15rem 0.45rem",
-                borderRadius: "4px",
-                background: "rgba(255,255,255,0.08)",
+                borderRadius: "var(--radius-xs)",
+                background: "rgba(var(--fg-rgb), 0.08)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
               }}
@@ -264,8 +262,8 @@ export function StreamMonitorView({
               borderRadius: "var(--radius-pill)",
               fontSize: "0.75rem",
               fontWeight: 600,
-              background: isIngesting ? "rgba(34, 197, 94, 0.12)" : "rgba(100, 116, 139, 0.15)",
-              border: `1px solid ${isIngesting ? "rgba(34, 197, 94, 0.3)" : "rgba(100, 116, 139, 0.3)"}`,
+              background: isIngesting ? "color-mix(in srgb, var(--system-green) 12%, transparent)" : "rgba(100, 116, 139, 0.15)",
+              border: `1px solid ${isIngesting ? "color-mix(in srgb, var(--system-green) 30%, transparent)" : "rgba(100, 116, 139, 0.3)"}`,
               color: isIngesting ? "#4ade80" : "var(--text-muted)",
             }}
           >
@@ -275,7 +273,7 @@ export function StreamMonitorView({
                 height: 7,
                 borderRadius: "50%",
                 background: isIngesting ? "#4ade80" : "var(--text-muted)",
-                boxShadow: isIngesting ? "0 0 8px #22c55e" : "none",
+                boxShadow: "none",
               }}
             />
             {isIngesting ? "OBS Ingest Connected" : "OBS Ingest Offline"}
@@ -291,8 +289,8 @@ export function StreamMonitorView({
               borderRadius: "var(--radius-pill)",
               fontSize: "0.75rem",
               fontWeight: 700,
-              background: isLive ? "var(--accent-red-dim)" : "rgba(234, 179, 8, 0.12)",
-              border: `1px solid ${isLive ? "var(--accent-red-border)" : "rgba(234, 179, 8, 0.3)"}`,
+              background: isLive ? "var(--accent-red-dim)" : "color-mix(in srgb, var(--system-orange) 12%, transparent)",
+              border: `1px solid ${isLive ? "var(--accent-red-border)" : "color-mix(in srgb, var(--system-orange) 30%, transparent)"}`,
               color: isLive ? "var(--accent-red-bright)" : "#facc15",
             }}
           >
@@ -302,7 +300,7 @@ export function StreamMonitorView({
                 width: 7,
                 height: 7,
                 borderRadius: "50%",
-                background: isLive ? "#ef4444" : "#facc15",
+                background: isLive ? "var(--tint)" : "#facc15",
                 display: "inline-block",
               }}
             />
@@ -325,8 +323,8 @@ export function StreamMonitorView({
                 borderRadius: "var(--radius-pill)",
                 fontSize: "0.75rem",
                 fontWeight: 700,
-                background: "rgba(229, 9, 20, 0.15)",
-                border: "1px solid rgba(229, 9, 20, 0.45)",
+                background: "color-mix(in srgb, var(--system-red) 15%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--system-red) 45%, transparent)",
                 color: "#fca5a5",
               }}
             >
@@ -357,8 +355,7 @@ export function StreamMonitorView({
               disabled={isOperating}
               className="btn btn-go-live btn-sm"
               style={{
-                boxShadow: isIngesting ? "0 0 16px rgba(229, 9, 20, 0.5)" : undefined,
-                animation: isIngesting ? "pulse-glow 2s infinite" : undefined,
+                boxShadow: "none",
               }}
             >
               {isOperating ? (
@@ -390,7 +387,7 @@ export function StreamMonitorView({
         style={{
           padding: "0.5rem 1.25rem",
           background: isLive
-            ? "rgba(229, 9, 20, 0.08)"
+            ? "color-mix(in srgb, var(--system-red) 8%, transparent)"
             : isIngesting
             ? "rgba(234, 179, 8, 0.08)"
             : "rgba(30, 41, 59, 0.3)",
