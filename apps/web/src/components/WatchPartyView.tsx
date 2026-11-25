@@ -1789,3 +1789,165 @@ export function WatchPartyView({ user, token, ws, initialParty, onSignIn }: Watc
   );
 }
 
+// ── Party Card Sub-component with Stream Info ──
+function PartyCard({
+  party,
+  onJoin,
+  userId,
+}: {
+  party: WatchPartyDto;
+  onJoin: (id: string) => void;
+  userId?: string;
+}) {
+  const isHost = party.hostId === userId;
+  const isMember = party.members.some((m: WatchPartyMemberDto) => m.userId === userId);
+  const isFull = party.memberCount >= party.maxMembers;
+
+  return (
+    <div
+      style={{
+        background: "var(--surface)",
+        border: isHost
+          ? "1px solid color-mix(in srgb, var(--tint) 35%, transparent)"
+          : "1px solid rgba(var(--fg-rgb), 0.07)",
+        borderRadius: 12,
+        padding: "1.25rem",
+        cursor: "pointer",
+        transition: "all 0.2s ease",
+      }}
+      onClick={() => onJoin(party.id)}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLDivElement).style.borderColor = "color-mix(in srgb, var(--tint) 50%, transparent)";
+        (e.currentTarget as HTMLDivElement).style.transform = "translateY(-2px)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLDivElement).style.borderColor = isHost
+          ? "color-mix(in srgb, var(--tint) 35%, transparent)"
+          : "rgba(var(--fg-rgb), 0.07)";
+        (e.currentTarget as HTMLDivElement).style.transform = "none";
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
+        <div>
+          <h4 style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "0.2rem" }}>
+            {party.name}
+          </h4>
+          {party.description && (
+            <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", lineHeight: "1.4" }}>
+              {party.description}
+            </p>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: "0.3rem", alignItems: "center" }}>
+          {party.voiceEnabled && (
+            <span title="Voice chat enabled" style={{ fontSize: "0.75rem" }}>🎙️</span>
+          )}
+          {!party.isPublic && (
+            <span title="Private party" style={{ fontSize: "0.75rem" }}>🔒</span>
+          )}
+        </div>
+      </div>
+
+      {/* Stream badge */}
+      {party.stream ? (
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.4rem",
+          background: "rgba(var(--fg-rgb), 0.04)",
+          padding: "0.3rem 0.5rem",
+          borderRadius: "var(--radius-sm)",
+          marginBottom: "0.6rem",
+          fontSize: "0.74rem",
+        }}>
+          <span>📺</span>
+          <span style={{ fontWeight: 600, color: "var(--label)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {party.stream.title}
+          </span>
+          <span className="badge badge-live" style={{ fontSize: "0.55rem", padding: "1px 4px", marginLeft: "auto" }}>LIVE</span>
+        </div>
+      ) : party.streamId ? (
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.4rem",
+          background: "rgba(var(--fg-rgb), 0.04)",
+          padding: "0.3rem 0.5rem",
+          borderRadius: "var(--radius-sm)",
+          marginBottom: "0.6rem",
+          fontSize: "0.74rem",
+          color: "var(--text-secondary)",
+        }}>
+          <span>📺</span>
+          <span>Stream #{party.streamId}</span>
+        </div>
+      ) : null}
+
+      {/* Host info */}
+      <div style={{
+        display: "flex", alignItems: "center", gap: "0.4rem",
+        fontSize: "0.78rem", color: "var(--text-secondary)",
+        marginBottom: "0.6rem",
+      }}>
+        <div style={{
+          width: 18, height: 18, borderRadius: "50%",
+          background: "var(--tint)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: "0.6rem", fontWeight: 700, color: "#fff",
+        }}>
+          {party.hostDisplayName.charAt(0).toUpperCase()}
+        </div>
+        <span>{party.hostDisplayName}</span>
+      </div>
+
+      {/* Members preview + Join button */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {/* Stacked avatars */}
+          <div style={{ display: "flex", marginLeft: 0 }}>
+            {party.members.slice(0, 5).map((m: WatchPartyMemberDto, i: number) => (
+              <div
+                key={m.userId}
+                style={{
+                  width: 22, height: 22, borderRadius: "50%",
+                  background: `hsl(${(i * 70 + 260) % 360}, 60%, 55%)`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: "0.6rem", fontWeight: 700, color: "var(--label)",
+                  border: "2px solid rgba(20, 20, 28, 0.9)",
+                  marginLeft: i > 0 ? "-8px" : 0,
+                  zIndex: 5 - i,
+                  position: "relative",
+                }}
+                title={m.displayName || m.username}
+              >
+                {(m.displayName || m.username).charAt(0).toUpperCase()}
+              </div>
+            ))}
+          </div>
+          <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginLeft: "0.4rem" }}>
+            {party.memberCount}/{party.maxMembers}
+          </span>
+        </div>
+
+        <button
+          className={`btn btn-sm ${isMember ? "btn-primary" : "btn-secondary"}`}
+          style={{
+            fontSize: "0.72rem",
+            padding: "0.25rem 0.6rem",
+            ...(isMember ? {
+              background: "var(--tint)",
+              border: "none",
+            } : {}),
+          }}
+          disabled={isFull && !isMember}
+          onClick={(e) => {
+            e.stopPropagation();
+            onJoin(party.id);
+          }}
+        >
+          {isMember ? "Rejoin" : isFull ? "Full" : "Join"}
+        </button>
+      </div>
+    </div>
+  );
+}
