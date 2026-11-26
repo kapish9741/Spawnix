@@ -34,3 +34,46 @@ const DEFAULT_THRESHOLDS: AudioMonitorThresholds = {
   staleAfterMs: 2500,
 };
 
+const METER_FLOOR_DB = -60;
+const RELEASE_DB_PER_SEC = 24;
+const PEAK_HOLD_MS = 1500;
+
+type RowKind = "output" | "obs";
+
+interface RowRuntime {
+  targetDb: number | null;
+  displayDb: number;
+  peakDb: number | null;
+  peakAt: number;
+  lastUpdateAt: number;
+  lastSignalAt: number;
+  lastAriaAt: number;
+  els?: { bar: HTMLDivElement; peak: HTMLDivElement; status: HTMLSpanElement; db: HTMLSpanElement; root: HTMLDivElement };
+}
+
+function pct(db: number | null): number {
+  if (db === null) return 0;
+  return Math.max(0, Math.min(100, ((db - METER_FLOOR_DB) / -METER_FLOOR_DB) * 100));
+}
+
+function newRow(): RowRuntime {
+  return {
+    targetDb: null,
+    displayDb: METER_FLOOR_DB,
+    peakDb: null,
+    peakAt: 0,
+    lastUpdateAt: 0,
+    lastSignalAt: 0,
+    lastAriaAt: 0,
+  };
+}
+
+interface AudioMonitorProps {
+  isLive: boolean;
+  streamId?: string | null;
+  /** Raw realtime events from the shared studio WebSocket. */
+  subscribe: (handler: (event: ServerEventEnvelope) => void) => () => void;
+  initialStatus?: StudioAudioMonitorStatusPayload | null;
+  thresholds?: Partial<AudioMonitorThresholds>;
+}
+
