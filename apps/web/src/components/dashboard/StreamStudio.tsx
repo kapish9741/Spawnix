@@ -285,14 +285,14 @@ export function StreamStudio({ user, token, isLive, streamStatus, onLiveChange, 
                   <div style={{ display: "flex", gap: "0.5rem" }}>
                     <input
                       className="input-field"
-                      value={streamConfig.serverUrl || "rtmp://localhost:1935/live"}
+                      value={streamConfig.serverUrl}
                       readOnly
                       style={{ fontFamily: "var(--font-mono)", fontSize: "0.8rem" }}
                     />
                     <button
                       className="btn btn-silver btn-sm"
                       style={{ flexShrink: 0 }}
-                      onClick={() => copyToClipboard(streamConfig.serverUrl || "rtmp://localhost:1935/live", "server")}
+                      onClick={() => copyToClipboard(streamConfig.serverUrl, "server")}
                     >
                       {copied === "server" ? "✓" : "Copy"}
                     </button>
