@@ -661,7 +661,7 @@ export function StreamMonitorView({
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Broadcast Mode
           </span>
           <span style={{ fontSize: "0.85rem", fontWeight: 700, color: isLive ? "var(--accent-red-bright)" : "#facc15" }}>
@@ -670,7 +670,7 @@ export function StreamMonitorView({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Encoder Ingest Feed
           </span>
           <span style={{ fontSize: "0.85rem", fontWeight: 700, color: isIngesting ? "#4ade80" : "var(--text-muted)" }}>
@@ -679,7 +679,7 @@ export function StreamMonitorView({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Live Stream Title
           </span>
           <span
@@ -697,7 +697,7 @@ export function StreamMonitorView({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Category
           </span>
           <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)" }}>
@@ -707,7 +707,7 @@ export function StreamMonitorView({
 
         {/* Live Viewers Telemetry */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Live Viewers
           </span>
           <span style={{ fontSize: "0.85rem", fontWeight: 700, color: isLive ? "#fca5a5" : "var(--text-muted)" }}>
@@ -717,7 +717,7 @@ export function StreamMonitorView({
 
         {/* Peak Viewers Telemetry */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Peak Viewers
           </span>
           <span style={{ fontSize: "0.85rem", fontWeight: 700, color: peakViewers > 0 ? "var(--text-primary)" : "var(--text-muted)" }}>
@@ -727,7 +727,7 @@ export function StreamMonitorView({
 
         {/* Total Views Telemetry */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textTransform: "none", fontWeight: 600 }}>
             Total Stream Views
           </span>
           <span style={{ fontSize: "0.85rem", fontWeight: 700, color: totalViews > 0 ? "var(--accent-red-bright)" : "var(--text-muted)" }}>
