@@ -49,3 +49,41 @@ function fromSpawnix(payload: any, superChat: boolean): UnifiedChatMessage | nul
   };
 }
 
+function renderText(msg: UnifiedChatMessage): React.ReactNode {
+  if (!msg.emotes.length) return msg.text;
+  const chars = Array.from(msg.text);
+  const spans = msg.emotes
+    .flatMap((e) => e.ranges.map(([a, b]) => ({ a, b, e })))
+    .sort((x, y) => x.a - y.a);
+  const out: React.ReactNode[] = [];
+  let cursor = 0;
+  spans.forEach(({ a, b, e }, i) => {
+    if (a < cursor) return;
+    if (a > cursor) out.push(chars.slice(cursor, a).join(""));
+    out.push(<img key={i} src={e.url} alt={e.name} title={e.name} width={20} height={20} style={{ verticalAlign: "middle" }} loading="lazy" />);
+    cursor = b + 1;
+  });
+  if (cursor < chars.length) out.push(chars.slice(cursor).join(""));
+  return out;
+}
+
+const ChatRow = memo(function ChatRow({ msg }: { msg: UnifiedChatMessage }) {
+  const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="uchat-row" data-system={msg.isSystem || undefined}>
+      <span className="uchat-platform" data-platform={msg.platform} title={PLATFORM_LABEL[msg.platform]}>
+        {PLATFORM_SHORT[msg.platform]}
+      </span>
+      <span className="uchat-body">
+        <time className="uchat-time" dateTime={msg.timestamp}>{time}</time>{" "}
+        {msg.badges.slice(0, 3).map((b) => (
+          <span key={b.id} className="uchat-badge">{b.label}</span>
+        ))}
+        {!msg.isSystem && <span className="uchat-name">{msg.displayName}</span>}
+        {!msg.isSystem && <span className="uchat-colon">: </span>}
+        <span className={msg.isSystem ? "uchat-system" : undefined}>{renderText(msg)}</span>
+      </span>
+    </div>
+  );
+});
+
