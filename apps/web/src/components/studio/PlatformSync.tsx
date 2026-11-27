@@ -204,3 +204,83 @@ export function PlatformSync({ token, isLive, initial, subscribe }: PlatformSync
   );
 }
 
+function DestinationForm({
+  dest,
+  busy,
+  onSave,
+  onCancel,
+  onRemove,
+}: {
+  dest: StreamDestinationDto;
+  busy: boolean;
+  onSave: (data: { ingestUrl?: string; streamKey?: string; chatChannel?: string; enabled?: boolean }) => void;
+  onCancel: () => void;
+  onRemove?: () => void;
+}) {
+  const info = DESTINATION_PLATFORM_INFO[dest.platform];
+  const [ingestUrl, setIngestUrl] = useState(dest.ingestUrl ?? info.defaultIngestUrl);
+  const [streamKey, setStreamKey] = useState("");
+  const [chatChannel, setChatChannel] = useState(dest.chatChannel ?? "");
+  const id = (f: string) => `dest-${dest.platform}-${f}`;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({
+          ingestUrl: ingestUrl.trim(),
+          ...(streamKey.trim() ? { streamKey: streamKey.trim() } : {}),
+          ...(dest.platform === "TWITCH" ? { chatChannel: chatChannel.trim() } : {}),
+          ...(!dest.configured ? { enabled: true } : {}),
+        });
+      }}
+      style={{ display: "flex", flexDirection: "column", gap: 6 }}
+    >
+      <label className="studio-field-label" htmlFor={id("url")}>Server URL</label>
+      <input id={id("url")} className="studio-input" value={ingestUrl} onChange={(e) => setIngestUrl(e.target.value)} />
+      <label className="studio-field-label" htmlFor={id("key")}>
+        Stream key {dest.configured && <span style={{ fontWeight: 400 }}>(leave blank to keep ••••{dest.keyLast4})</span>}
+      </label>
+      <input
+        id={id("key")}
+        className="studio-input"
+        type="password"
+        autoComplete="off"
+        value={streamKey}
+        onChange={(e) => setStreamKey(e.target.value)}
+        required={!dest.configured}
+      />
+      <a href={info.keyHelpUrl} target="_blank" rel="noreferrer" style={{ fontSize: "0.66rem", color: "#c4b5fd", display: "inline-flex", gap: 4, alignItems: "center" }}>
+        Find your {info.label} stream key <ExternalLink size={10} aria-hidden />
+      </a>
+      {dest.platform === "TWITCH" && (
+        <>
+          <label className="studio-field-label" htmlFor={id("chat")}>Twitch channel name (for unified chat, optional)</label>
+          <input
+            id={id("chat")}
+            className="studio-input"
+            value={chatChannel}
+            onChange={(e) => setChatChannel(e.target.value)}
+            placeholder="yourchannel"
+          />
+        </>
+      )}
+      <p style={{ fontSize: "0.64rem", color: "var(--label-secondary)", margin: 0 }}>
+        Keys are encrypted on the server and never shown again in full.
+      </p>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button type="submit" className="studio-mini-btn studio-mini-btn-primary" disabled={busy}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+        <button type="button" className="studio-mini-btn" onClick={onCancel}>
+          Cancel
+        </button>
+        {onRemove && (
+          <button type="button" className="studio-mini-btn studio-mini-btn-danger" onClick={onRemove} disabled={busy}>
+            Remove
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
