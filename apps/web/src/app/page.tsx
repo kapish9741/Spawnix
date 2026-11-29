@@ -437,12 +437,137 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Tab 5: Network Logs */}
-        {activeTab === "console" && (
-          <ConsoleLogger
-            token={token}
-          />
-        )}
+        {/* ── SECTION: Community Watch Parties & XP Leaderboard ── */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }} className="home-dual-grid">
+          {/* Watch Parties Card */}
+          <div
+            style={{
+              background: "var(--surface)",
+              border: "0.5px solid var(--separator-soft)",
+              borderRadius: "var(--radius-md)",
+              padding: "1.5rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "1rem",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Users size={18} color="var(--accent-purple-bright)" />
+                <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--label)", margin: 0 }}>
+                  Synchronized Watch Parties
+                </h3>
+              </div>
+              <Link
+                href="/watch-party/main"
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: "0.75rem" }}
+              >
+                Join Party
+              </Link>
+            </div>
+
+            <p style={{ fontSize: "0.82rem", color: "var(--label-secondary)", lineHeight: 1.5, margin: 0 }}>
+              Watch live streams together with friends with sub-second synchronized video playback
+              and integrated real-time audio voice chat.
+            </p>
+
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <span
+                style={{
+                  fontSize: "0.72rem",
+                  background: "color-mix(in srgb, var(--tint) 14%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--tint) 35%, transparent)",
+                  color: "var(--tint-text)",
+                  padding: "3px 8px",
+                  borderRadius: "var(--radius-xs)",
+                  fontWeight: 600,
+                }}
+              >
+                🎙️ Real-Time Voice Chat
+              </span>
+              <span
+                style={{
+                  fontSize: "0.72rem",
+                  background: "color-mix(in srgb, var(--system-green) 10%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--system-green) 25%, transparent)",
+                  color: "#4ade80",
+                  padding: "3px 8px",
+                  borderRadius: "var(--radius-xs)",
+                  fontWeight: 600,
+                }}
+              >
+                🔗 Synced HLS Playback
+              </span>
+            </div>
+          </div>
+
+          {/* Leaderboard Preview Card */}
+          <div
+            style={{
+              background: "var(--surface)",
+              border: "0.5px solid var(--separator-soft)",
+              borderRadius: "var(--radius-md)",
+              padding: "1.5rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "1rem",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Trophy size={18} color="var(--system-orange)" />
+                <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--label)", margin: 0 }}>
+                  Community XP Leaderboard
+                </h3>
+              </div>
+              <Link
+                href="/leaderboard"
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: "0.75rem" }}
+              >
+                Full Ranks
+              </Link>
+            </div>
+
+            <p style={{ fontSize: "0.82rem", color: "var(--label-secondary)", lineHeight: 1.5, margin: 0 }}>
+              Earn XP by watching broadcasts (+10 XP / 30s) and chatting (+5 XP / message). Top community
+              members earn exclusive rank badges.
+            </p>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              {(top3.length > 0
+                ? top3
+                : [
+                    { username: "Kapish", xp: 14200, rank: 1 },
+                    { username: "Rahul", xp: 9800, rank: 2 },
+                    { username: "Pooja", xp: 7400, rank: 3 },
+                  ]
+              ).map((m, idx) => (
+                <div
+                  key={m.username}
+                  style={{
+                    flex: 1,
+                    background: "rgba(var(--fg-rgb), 0.03)",
+                    border: "1px solid rgba(var(--fg-rgb), 0.06)",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "0.5rem",
+                    textAlign: "center",
+                  }}
+                >
+                  <div style={{ fontSize: "0.7rem", color: idx === 0 ? "var(--system-orange)" : "var(--label-secondary)", fontWeight: 700 }}>
+                    #{idx + 1}
+                  </div>
+                  <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--label)", marginTop: "2px" }}>
+                    {m.username}
+                  </div>
+                  <div style={{ fontSize: "0.68rem", color: "#fb923c", fontWeight: 600 }}>
+                    {m.xp.toLocaleString()} XP
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
         )}
       </main>
