@@ -569,21 +569,18 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-        )}
       </main>
 
-      <footer
-        style={{
-          borderTop: "1px solid var(--border-subtle)",
-          padding: "1rem 1.5rem",
-          textAlign: "center",
-          color: "var(--text-muted)",
-          fontSize: "0.8rem",
-          background: "var(--bg-card)",
-        }}
-      >
-        SpawniX Monorepo • Next.js 14 Web • Express v1 Backend • WebSocket Gateway (ws)
-      </footer>
+      <style jsx global>{`
+        @media (max-width: 1024px) {
+          .hero-section {
+            grid-template-columns: 1fr !important;
+          }
+          .home-dual-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
