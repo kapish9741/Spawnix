@@ -288,15 +288,111 @@ export default function HomePage() {
             </Link>
           </div>
 
-        {/* Tab: User Watch History */}
-        {activeTab === "history" && (
-          <WatchHistory
-            user={user}
-            token={token}
-            onWatchStream={() => setActiveTab("live")}
-            onSignInPrompt={() => setActiveTab("auth")}
-          />
-        )}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+              gap: "1.25rem",
+            }}
+          >
+            {[
+              {
+                id: streamId,
+                title: publicStatus?.streamTitle || "Ranked Battlegrounds Championship",
+                creator: publicStatus?.creator?.displayName || "AlphaSquad",
+                category: "BGMI",
+                viewers: publicStatus?.viewerCount || 3420,
+              },
+              {
+                id: "valorant-ranked",
+                title: "Immortal to Radiant Grind w/ Friends",
+                creator: "Phoenix_Pro",
+                category: "VALORANT",
+                viewers: 2150,
+              },
+              {
+                id: "minecraft-smp",
+                title: "Building Giant Cyberpunk City SMP",
+                creator: "CraftLegend",
+                category: "MINECRAFT",
+                viewers: 1480,
+              },
+              {
+                id: "just-chatting",
+                title: "Tech Talk, Setup Reviews & Lo-Fi Beats",
+                creator: "Zack_Dev",
+                category: "JUST_CHATTING",
+                viewers: 890,
+              },
+            ].map((stream) => (
+              <Link
+                key={stream.id}
+                href={`/stream/${stream.id}`}
+                style={{
+                  textDecoration: "none",
+                  color: "inherit",
+                  background: "var(--surface)",
+                  border: "1px solid rgba(var(--fg-rgb), 0.08)",
+                  borderRadius: "var(--radius-md)",
+                  overflow: "hidden",
+                  transition: "all 0.2s ease",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "color-mix(in srgb, var(--system-red) 40%, transparent)";
+                  e.currentTarget.style.transform = "translateY(-2px)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "rgba(var(--fg-rgb), 0.08)";
+                  e.currentTarget.style.transform = "translateY(0)";
+                }}
+              >
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    aspectRatio: "16 / 9",
+                    background: "linear-gradient(135deg, #18181c 0%, #0d0d10 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "8px",
+                      left: "8px",
+                      background: "color-mix(in srgb, var(--system-red) 85%, transparent)",
+                      padding: "2px 6px",
+                      borderRadius: "var(--radius-xs)",
+                      fontSize: "0.68rem",
+                      fontWeight: 800,
+                      color: "var(--label)",
+                    }}
+                  >
+                    LIVE
+                  </div>
+                  <div className="lg-glass-clear"
+                    style={{
+                      position: "absolute",
+                      bottom: "8px",
+                      left: "8px",
+                      padding: "2px 6px",
+                      borderRadius: "var(--radius-xs)",
+                      fontSize: "0.68rem",
+                      fontWeight: 600,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <Users size={12} color="var(--accent-purple-bright)" />
+                    <span>{stream.viewers.toLocaleString()}</span>
+                  </div>
+                  <Flame size={32} color="#3f3f46" />
+                </div>
 
         {/* Tab 4: Users Directory */}
         {activeTab === "users" && (
