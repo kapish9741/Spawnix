@@ -394,10 +394,48 @@ export default function HomePage() {
                   <Flame size={32} color="#3f3f46" />
                 </div>
 
-        {/* Tab 4: Users Directory */}
-        {activeTab === "users" && (
-          <UsersDirectory />
-        )}
+                <div style={{ padding: "0.85rem", display: "flex", gap: "0.75rem" }}>
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: "50%",
+                      background: "var(--tint)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: 700,
+                      fontSize: "0.85rem",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {stream.creator.charAt(0)}
+                  </div>
+                  <div style={{ overflow: "hidden" }}>
+                    <div
+                      style={{
+                        fontSize: "0.85rem",
+                        fontWeight: 700,
+                        color: "var(--label)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {stream.title}
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--label-secondary)", marginTop: "2px" }}>
+                      {stream.creator}
+                    </div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--label-tertiary)", marginTop: "2px" }}>
+                      {stream.category}
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Tab 5: Network Logs */}
         {activeTab === "console" && (
