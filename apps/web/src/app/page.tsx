@@ -32,10 +32,6 @@ export default function HomePage() {
 
   const ws = useSpawniXWebSocket(token, "");
 
-  const [activeRoom, setActiveRoom] = useState("room:main");
-  const ws = useSpawniXWebSocket(token, activeRoom);
-
-  // Load and validate saved session
   useEffect(() => {
     try {
       const savedToken = localStorage.getItem(LOCAL_STORAGE_TOKEN);
@@ -44,7 +40,6 @@ export default function HomePage() {
       if (savedUser) setUser(JSON.parse(savedUser));
 
       if (savedToken) {
-        // Silently probe /me; if expired, api.ts will auto-refresh it
         api.auth.me(savedToken).then((res) => {
           if (res.success && res.data) {
             setUser(res.data);
@@ -54,72 +49,25 @@ export default function HomePage() {
           }
         });
       }
-    } catch {
-      // localStorage not accessible
-    }
+    } catch {}
 
-    const handleTokenRefreshed = (e: any) => {
-      const newToken = e.detail?.accessToken;
-      if (newToken) {
-        setToken(newToken);
+    api.stream.getPublicStatus().then((res) => {
+      if (res.success && res.data) {
+        setPublicStatus(res.data);
       }
-    };
+    });
 
-    const handleSessionExpired = () => {
-      setToken(null);
-      setUser(null);
-    };
-
-    window.addEventListener("spawnix:token-refreshed", handleTokenRefreshed);
-    window.addEventListener("spawnix:session-expired", handleSessionExpired);
-
-    return () => {
-      window.removeEventListener("spawnix:token-refreshed", handleTokenRefreshed);
-      window.removeEventListener("spawnix:session-expired", handleSessionExpired);
-    };
+    api.leaderboard.getTop3().then((res) => {
+      if (res.success && res.data) {
+        setTop3(res.data);
+      }
+    });
   }, []);
 
-  const checkHealth = useCallback(async () => {
-    setApiStatus("CHECKING");
-    try {
-      const [resHealth, resLive, resReady, resWs] = await Promise.all([
-        api.health.checkHealth(),
-        api.health.checkLiveness(),
-        api.health.checkReadiness(),
-        api.health.checkWsHealth(),
-      ]);
-
-      if (resHealth.success) {
-        setApiStatus("HEALTHY");
-        setHealthData(resHealth.data);
-      } else {
-        setApiStatus("OFFLINE");
-        setHealthData(null);
-      }
-
-      if (resLive.success) setLiveData(resLive.data);
-      if (resReady.success) {
-        setReadyData(resReady.data);
-      } else {
-        setReadyData(resReady.data || { status: "not_ready (PostgreSQL offline)" });
-      }
-      setWsServerOnline(Boolean(resWs.success));
-    } catch {
-      setApiStatus("OFFLINE");
-      setWsServerOnline(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    checkHealth();
-    const interval = setInterval(checkHealth, 30000); // Poll health every 30s
-    return () => clearInterval(interval);
-  }, [checkHealth]);
-
-  const handleLoginSuccess = (newUser: any, newToken: string, newRefreshToken?: string) => {
-    setUser(newUser);
-    setToken(newToken);
-    setStoredSession(newToken, newRefreshToken, newUser);
+  const handleSignOut = () => {
+    clearStoredSession();
+    setToken(null);
+    setUser(null);
   };
 
   const handleLogout = async () => {
