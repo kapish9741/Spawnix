@@ -231,93 +231,24 @@ export default function HomePage() {
               LIVE
             </div>
 
-            {/* Architecture Services Status Grid */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
-              {/* Express HTTP API */}
-              <div className="card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-                  <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Express API</h3>
-                  <span className={`badge ${apiStatus === "HEALTHY" ? "badge-online" : "badge-live"}`}>
-                    {apiStatus}
-                  </span>
-                </div>
-                <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "0.75rem" }}>
-                  Port: 5002 • CORS Enabled • Modular v1 routing
-                </p>
-                <div style={{ background: "var(--bg-input)", padding: "0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                    <span style={{ color: "var(--text-muted)" }}>/health (Live):</span>
-                    <span style={{ color: liveData ? "#4ade80" : "#f87171" }}>{liveData?.status || "unreachable"}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--text-muted)" }}>/ready (DB Status):</span>
-                    <span
-                      style={{
-                        color:
-                          readyData?.status === "ready"
-                            ? "#4ade80"
-                            : readyData
-                            ? "#f59e0b"
-                            : "#f87171",
-                      }}
-                    >
-                      {readyData?.status || "unreachable"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* WebSocket Gateway */}
-              <div className="card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-                  <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>WebSocket Gateway</h3>
-                  <span className={`badge ${wsServerOnline ? "badge-online" : "badge-live"}`}>
-                    {wsServerOnline ? "ONLINE" : "OFFLINE"}
-                  </span>
-                </div>
-                <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "0.75rem" }}>
-                  Real-time room pub/sub • Token auth • Rate limiting
-                </p>
-                <div style={{ background: "var(--bg-input)", padding: "0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                    <span style={{ color: "var(--text-muted)" }}>Server:</span>
-                    <span style={{ color: wsServerOnline ? "#4ade80" : "#f87171" }}>
-                      {wsServerOnline ? "Port 8080 (Listening)" : "Unreachable"}
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                    <span style={{ color: "var(--text-muted)" }}>Tunnel Status:</span>
-                    <strong style={{ color: ws.status === "CONNECTED" ? "#4ade80" : "var(--accent-peach)" }}>
-                      {token ? ws.status : "Waiting for sign-in"}
-                    </strong>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--text-muted)" }}>Active Room:</span>
-                    <code style={{ color: "var(--text-primary)" }}>{activeRoom}</code>
-                  </div>
-                </div>
-              </div>
-
-              {/* PostgreSQL & Prisma */}
-              <div className="card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-                  <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>PostgreSQL + Prisma</h3>
-                  <span className="badge badge-peach">Storage</span>
-                </div>
-                <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "0.75rem" }}>
-                  Port 5432 • Users, Streams, Chats, Moderation
-                </p>
-                <div style={{ background: "var(--bg-input)", padding: "0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                    <span style={{ color: "var(--text-muted)" }}>ORM:</span>
-                    <span>@repo/db (Prisma Client)</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--text-muted)" }}>Status:</span>
-                    <span style={{ color: "#4ade80" }}>Configured via .env</span>
-                  </div>
-                </div>
-              </div>
+            <div className="lg-glass-clear"
+              style={{
+                position: "absolute",
+                bottom: "10px",
+                left: "10px",
+                padding: "3px 8px",
+                borderRadius: "var(--radius-xs)",
+                fontSize: "0.72rem",
+                fontWeight: 600,
+                color: "var(--label)",
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+                zIndex: 10,
+              }}
+            >
+              <Users size={12} color="var(--accent-purple-bright)" />
+              <span>{(publicStatus?.viewerCount || 0).toLocaleString()} viewers</span>
             </div>
 
             {/* Quick Testing Instructions */}
