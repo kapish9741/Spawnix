@@ -251,39 +251,10 @@ export default function HomePage() {
               <span>{(publicStatus?.viewerCount || 0).toLocaleString()} viewers</span>
             </div>
 
-            {/* Quick Testing Instructions */}
-            <div className="card">
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.75rem", color: "#fff" }}>
-                How to test your application
-              </h3>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "1rem" }}>
-                <div style={{ background: "var(--bg-subtle)", padding: "1rem", borderRadius: "var(--radius-md)" }}>
-                  <div style={{ fontWeight: 700, color: "var(--accent-peach)", marginBottom: "0.35rem" }}>1. Register or Log In</div>
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", lineHeight: "1.5" }}>
-                    Go to <strong>Auth & Profile</strong>. Click <em>&ldquo;⚡ Quick Test User&rdquo;</em> to auto-fill a test creator, or sign in with your credentials.
-                  </p>
-                </div>
-
-                <div style={{ background: "var(--bg-subtle)", padding: "1rem", borderRadius: "var(--radius-md)" }}>
-                  <div style={{ fontWeight: 700, color: "var(--accent-peach)", marginBottom: "0.35rem" }}>2. Test WebSocket Chat</div>
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", lineHeight: "1.5" }}>
-                    Go to <strong>Live & Chat</strong>. Connect with your session token, join a channel, and exchange real-time broadcast chat messages.
-                  </p>
-                </div>
-
-                <div style={{ background: "var(--bg-subtle)", padding: "1rem", borderRadius: "var(--radius-md)" }}>
-                  <div style={{ fontWeight: 700, color: "var(--accent-peach)", marginBottom: "0.35rem" }}>3. Browse Directory</div>
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", lineHeight: "1.5" }}>
-                    Check <strong>Users Directory</strong> to inspect created accounts and profile metadata returned by Express.
-                  </p>
-                </div>
-
-                <div style={{ background: "var(--bg-subtle)", padding: "1rem", borderRadius: "var(--radius-md)" }}>
-                  <div style={{ fontWeight: 700, color: "var(--accent-peach)", marginBottom: "0.35rem" }}>4. Audit Network Traces</div>
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", lineHeight: "1.5" }}>
-                    Open <strong>Network Logs</strong> to inspect payloads, HTTP status codes, latency timings, and headers.
-                  </p>
-                </div>
+            <div style={{ textAlign: "center", color: "var(--label-quaternary)" }}>
+              <Radio size={48} color="#3f3f46" style={{ marginBottom: "8px" }} />
+              <div style={{ fontSize: "0.8rem", color: "var(--label-tertiary)" }}>
+                {isLive ? "Broadcasting Live via MediaMTX & FFmpeg ABR" : "Stream currently offline"}
               </div>
             </div>
           </div>
