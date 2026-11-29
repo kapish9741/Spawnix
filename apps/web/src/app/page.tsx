@@ -197,29 +197,38 @@ export default function HomePage() {
             </div>
           </div>
 
-                <h1 style={{ fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "0.75rem" }}>
-                  SpawniX Platform Hub
-                </h1>
-                <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem", lineHeight: "1.6", marginBottom: "1.5rem" }}>
-                  Interactive development frontend to test authentication (JWT & HTTP cookies), user profile management,
-                  real-time WebSocket chat rooms, and backend health status.
-                </p>
-
-                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-                  <button onClick={() => setActiveTab("auth")} className="btn btn-primary">
-                    {user ? "👤 View Your Profile" : "⚡ Sign In / Test Account"}
-                  </button>
-                  <button onClick={() => setActiveTab("live")} className="btn btn-secondary">
-                    📺 Open Live Stream & Chat
-                  </button>
-                  <button onClick={() => setActiveTab("users")} className="btn btn-secondary">
-                    👥 Browse Users Directory
-                  </button>
-                  <button onClick={() => setActiveTab("console")} className="btn btn-secondary">
-                    📡 View Network Logs
-                  </button>
-                </div>
-              </div>
+          {/* Hero Right: Live Broadcast Preview Card */}
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              aspectRatio: "16 / 9",
+              background: "var(--bg-secondary)",
+              borderRadius: "var(--radius-sm)",
+              overflow: "hidden",
+              border: "1px solid rgba(var(--fg-rgb), 0.08)",
+              boxShadow: "none",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                top: "10px",
+                left: "10px",
+                background: "var(--tint)",
+                padding: "3px 8px",
+                borderRadius: "var(--radius-xs)",
+                fontSize: "0.7rem",
+                fontWeight: 800,
+                color: "#fff",
+                letterSpacing: "0.04em",
+                zIndex: 10,
+              }}
+            >
+              LIVE
             </div>
 
             {/* Architecture Services Status Grid */}
