@@ -169,23 +169,33 @@ export default function HomePage() {
                 href={publicStatus?.creator?.username ? `/${publicStatus.creator.username}` : "/browse"}
                 className="btn btn-primary"
                 style={{
-                  position: "absolute",
-                  right: "-20px",
-                  top: "-20px",
-                  width: "250px",
-                  height: "250px",
-                  background: "radial-gradient(circle, rgba(224, 122, 95, 0.12) 0%, transparent 70%)",
-                  pointerEvents: "none",
+                  padding: "0.65rem 1.4rem",
+                  fontSize: "0.9rem",
+                  fontWeight: 700,
+                  borderRadius: "var(--radius-sm)",
+                  gap: "0.5rem",
                 }}
-              />
+              >
+                <Play size={16} fill="#fff" />
+                <span>Watch Stream</span>
+              </Link>
 
-              <div style={{ position: "relative", zIndex: 1, maxWidth: "720px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
-                  <span className="badge badge-peach">Live Testbed</span>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-                    Connecting to backend at <code style={{ color: "var(--text-primary)" }}>{API_BASE_URL}</code>
-                  </span>
-                </div>
+              <Link
+                href="/studio"
+                className="btn btn-secondary"
+                style={{
+                  padding: "0.65rem 1.4rem",
+                  fontSize: "0.9rem",
+                  fontWeight: 600,
+                  borderRadius: "var(--radius-sm)",
+                  gap: "0.5rem",
+                }}
+              >
+                <Video size={16} />
+                <span>Creator Studio</span>
+              </Link>
+            </div>
+          </div>
 
                 <h1 style={{ fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "0.75rem" }}>
                   SpawniX Platform Hub
