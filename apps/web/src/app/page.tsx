@@ -258,28 +258,35 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        )}
+        </section>
 
-        {/* Tab 2: Auth & Profile */}
-        {activeTab === "auth" && (
-          <AuthTester
-            user={user}
-            token={token}
-            onLoginSuccess={handleLoginSuccess}
-            onLogout={handleLogout}
-          />
-        )}
+        <FollowingRow token={token} />
 
-        {/* Tab 3: Live & Chat */}
-        {activeTab === "live" && (
-          <LiveChatTester
-            token={token}
-            user={user}
-            roomId={activeRoom}
-            setRoomId={setActiveRoom}
-            ws={ws}
-          />
-        )}
+        {/* ── SECTION: Top Channels & Categories ── */}
+        <section style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Flame size={20} color="var(--accent-purple-bright)" />
+              <h2 style={{ fontSize: "1.25rem", fontWeight: 800, margin: 0, letterSpacing: "-0.02em" }}>
+                Trending Live Channels
+              </h2>
+            </div>
+            <Link
+              href="/browse"
+              style={{
+                fontSize: "0.82rem",
+                fontWeight: 600,
+                color: "var(--accent-purple-bright)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
+            >
+              <span>View All</span>
+              <ArrowRight size={14} />
+            </Link>
+          </div>
 
         {/* Tab: User Watch History */}
         {activeTab === "history" && (
