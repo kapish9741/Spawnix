@@ -140,24 +140,34 @@ export default function HomePage() {
                 )}
               </div>
 
-        {/* All other tabs inside container */}
-        {activeTab !== "dashboard" && (
-        <div className="container" style={{ flex: 1 }}>
-        {/* Tab 1: Overview & Health */}
-        {activeTab === "overview" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-            {/* Hero / Welcome Banner */}
-            <div
-              className="card"
+              <span style={{ fontSize: "0.78rem", color: "var(--label-secondary)", fontWeight: 600 }}>
+                {publicStatus?.streamCategory || "BGMI Competitive"}
+              </span>
+            </div>
+
+            <h1
               style={{
-                background: "linear-gradient(135deg, #13131a 0%, #0d0d12 100%)",
-                border: "1px solid var(--border-subtle)",
-                position: "relative",
-                overflow: "hidden",
-                padding: "2rem",
+                fontSize: "2.4rem",
+                fontWeight: 800,
+                letterSpacing: "-0.03em",
+                lineHeight: 1.15,
+                color: "var(--label)",
+                margin: 0,
               }}
             >
-              <div
+              {publicStatus?.streamTitle || "SpawniX High-Performance Streaming Platform"}
+            </h1>
+
+            <p style={{ fontSize: "0.95rem", color: "var(--label-secondary)", lineHeight: 1.6, margin: 0, maxWidth: "560px" }}>
+              Experience adaptive bitrate live streaming with real-time synchronized chat,
+              virtual point predictions, creator XP leveling, and synchronized watch parties.
+            </p>
+
+            {/* CTAs */}
+            <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", marginTop: "0.5rem" }}>
+              <Link
+                href={publicStatus?.creator?.username ? `/${publicStatus.creator.username}` : "/browse"}
+                className="btn btn-primary"
                 style={{
                   position: "absolute",
                   right: "-20px",
