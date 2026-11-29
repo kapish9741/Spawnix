@@ -1,36 +1,36 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { Navbar } from "../components/Navbar";
-import { AuthTester } from "../components/AuthTester";
-import { LiveChatTester } from "../components/LiveChatTester";
-import { UsersDirectory } from "../components/UsersDirectory";
-import { ConsoleLogger } from "../components/ConsoleLogger";
-import { CreatorDashboard } from "../components/dashboard/CreatorDashboard";
-import { WatchHistory } from "../components/WatchHistory";
+import {
+  Radio,
+  Play,
+  Video,
+  Users,
+  Trophy,
+  Compass,
+  ArrowRight,
+  Flame,
+  Zap,
+  Sparkles,
+} from "lucide-react";
 import {
   api,
-  API_BASE_URL,
-  WS_BASE_URL,
   LOCAL_STORAGE_TOKEN,
   LOCAL_STORAGE_USER,
-  setStoredSession,
   clearStoredSession,
-  getStoredAccessToken,
 } from "../lib/api";
-import { WsStatus, useSpawniXWebSocket } from "../lib/useWebSocket";
+import { useSpawniXWebSocket } from "../lib/useWebSocket";
+import { FollowingRow } from "../components/FollowingRow";
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<string>("dashboard");
   const [user, setUser] = useState<any | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [isLive, setIsLive] = useState(false);
+  const [publicStatus, setPublicStatus] = useState<any | null>(null);
+  const [top3, setTop3] = useState<any[]>([]);
 
-  const [apiStatus, setApiStatus] = useState<"CHECKING" | "HEALTHY" | "OFFLINE">("CHECKING");
-  const [healthData, setHealthData] = useState<any | null>(null);
-  const [liveData, setLiveData] = useState<any | null>(null);
-  const [readyData, setReadyData] = useState<any | null>(null);
-  const [wsServerOnline, setWsServerOnline] = useState<boolean>(false);
+  const ws = useSpawniXWebSocket(token, "");
 
   const [activeRoom, setActiveRoom] = useState("room:main");
   const ws = useSpawniXWebSocket(token, activeRoom);
