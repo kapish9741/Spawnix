@@ -70,36 +70,75 @@ export default function HomePage() {
     setUser(null);
   };
 
-  const handleLogout = async () => {
-    await api.auth.logout();
-    setUser(null);
-    setToken(null);
-    clearStoredSession();
-  };
+  const isLive = Boolean(publicStatus?.isLive);
+  const streamId = publicStatus?.streamId || "main";
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <Navbar
-        apiStatus={apiStatus}
-        wsStatus={ws.status}
-        wsServerOnline={wsServerOnline}
-        user={user}
-        activeTab={activeTab}
-        isLive={isLive}
-        onSelectTab={setActiveTab}
-        onRefreshHealth={checkHealth}
-      />
+    <div style={{ minHeight: "100vh", background: "transparent", color: "var(--label)", display: "flex", flexDirection: "column" }}>
+      {/* Global Minimal Navbar */}
+      <Navbar user={user} onSignOut={handleSignOut} isLive={isLive} />
 
-      <main style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-        {/* Tab 0: Creator Dashboard — full width, no container padding */}
-        {activeTab === "dashboard" && (
-          <CreatorDashboard
-            user={user}
-            token={token}
-            onViewAsAudience={() => setActiveTab("live")}
-            onLiveChange={setIsLive}
-          />
-        )}
+      <main
+        style={{
+          position: "relative",
+          zIndex: 10,
+          maxWidth: "1600px",
+          margin: "0 auto",
+          padding: "1.5rem 1.25rem 4rem",
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          gap: "2.5rem",
+        }}
+      >
+        {/* ── HERO BANNER: Featured Live Stream ── */}
+        <section
+          style={{
+            position: "relative",
+            width: "100%",
+            borderRadius: "var(--radius-md)",
+            overflow: "hidden",
+            background: "var(--bg-secondary)",
+            border: "1px solid rgba(var(--fg-rgb), 0.08)",
+            boxShadow: "none",
+            padding: "2rem",
+            display: "grid",
+            gridTemplateColumns: "1.2fr 1fr",
+            gap: "2rem",
+            alignItems: "center",
+          }}
+          className="hero-section"
+        >
+          {/* Hero Left Content */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: isLive ? "color-mix(in srgb, var(--tint) 16%, transparent)" : "rgba(var(--fg-rgb), 0.06)",
+                  border: `1px solid ${isLive ? "color-mix(in srgb, var(--tint) 40%, transparent)" : "rgba(var(--fg-rgb), 0.1)"}`,
+                  color: isLive ? "var(--tint-text)" : "var(--label-secondary)",
+                  padding: "0.25rem 0.7rem",
+                  borderRadius: "20px",
+                  fontSize: "0.72rem",
+                  fontWeight: 800,
+                  letterSpacing: "0.04em",
+                }}
+              >
+                {isLive ? (
+                  <>
+                    <span className="live-dot" />
+                    <span>LIVE NOW</span>
+                  </>
+                ) : (
+                  <>
+                    <Radio size={12} />
+                    <span>FEATURED BROADCAST</span>
+                  </>
+                )}
+              </div>
 
         {/* All other tabs inside container */}
         {activeTab !== "dashboard" && (
