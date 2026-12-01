@@ -29,23 +29,48 @@
   --system-blue:   #0a84ff;
   --system-gray:   #8e8e93;
 
-  /* ─── Deep Red Accent (PRIMARY) ────────────── */
-  --accent-red:        #c0392b;
-  --accent-red-bright: #e74c3c;
-  --accent-red-dim:    rgba(192,57,43,0.12);
-  --accent-red-border: rgba(192,57,43,0.38);
-  --accent-red-glow:   rgba(231,76,60,0.28);
+  /* ─── Backgrounds (content layer) ──────────────────────────── */
+  --bg-main:        #000000;           /* systemBackground */
+  --bg-secondary:   #1c1c1e;           /* secondarySystemBackground */
+  --bg-tertiary:    #2c2c2e;           /* tertiarySystemBackground */
+  --surface:        rgba(28, 28, 30, 0.82);   /* standard material for cards */
+  --surface-raised: rgba(44, 44, 46, 0.86);
+  --fill:           rgba(118, 118, 128, 0.24); /* tertiarySystemFill: inputs, wells */
+  --fill-hover:     rgba(118, 118, 128, 0.32);
+  --fill-subtle:    rgba(118, 118, 128, 0.12);
+  --separator:      rgba(84, 84, 88, 0.55);
+  --separator-soft: rgba(84, 84, 88, 0.32);
 
-  /* ─── Silver Accent ─────────────────────────── */
-  --accent-silver:        #9aa5b4;
-  --accent-silver-dim:    rgba(154,165,180,0.1);
-  --accent-silver-border: rgba(154,165,180,0.2);
+  /* ─── Labels ───────────────────────────────────────────────── */
+  --label:            #ffffff;
+  --label-secondary:  rgba(235, 235, 245, 0.68);
+  --label-tertiary:   rgba(235, 235, 245, 0.46);
+  --label-quaternary: rgba(235, 235, 245, 0.24);
 
-  /* ─── Status Colors ─────────────────────────── */
-  --status-live:    #e74c3c;
-  --status-online:  #27ae60;
-  --status-warning: #f39c12;
-  --status-offline: #525a68;
+  /* ─── Liquid Glass material (functional layer) ─────────────── */
+  /* Regular: blurs and dims what's behind it — for bars, sidebars, popovers, text-heavy controls. */
+  --glass-fill:        rgba(30, 30, 34, 0.52);
+  --glass-filter:      blur(28px) saturate(185%);
+  /* Clear: highly translucent — only over rich media (video), with a dimming layer. */
+  --glass-clear-fill:  rgba(0, 0, 0, 0.35);
+  --glass-clear-filter: blur(14px) saturate(170%) brightness(1.08);
+  --glass-stroke:      rgba(255, 255, 255, 0.14);
+  --glass-hover:       rgba(70, 70, 76, 0.55);
+  --control-selected:  rgba(99, 99, 102, 0.72);
+  --ambient-a: color-mix(in srgb, var(--tint) 22%, transparent);
+  --ambient-b: rgba(10, 132, 255, 0.14);
+  --ambient-c: rgba(255, 159, 10, 0.07);
+  /* Specular rim: bright where light hits the top-left, fading through the body. */
+  --glass-rim: linear-gradient(155deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.10) 22%,
+    rgba(255, 255, 255, 0.02) 55%,
+    rgba(255, 255, 255, 0.14) 100%);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.03),
+    0 10px 30px rgba(0, 0, 0, 0.38),
+    0 1px 3px rgba(0, 0, 0, 0.30);
 
   /* ─── Typography ────────────────────────────── */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
