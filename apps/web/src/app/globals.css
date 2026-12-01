@@ -309,12 +309,43 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   padding: 0.75rem 1rem 1.5rem;
 }
 
-.card-glass {
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-silver);
-  border-radius: var(--radius-xl);
-  padding: 1.5rem;
+/* ─────────────────────── LIQUID GLASS ──────────────────────── */
+/* Functional layer only: nav bars, toolbars, floating controls, sheets, popovers. */
+.lg-glass,
+.lg-glass-clear,
+.glass-panel {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border: 0.5px solid var(--glass-stroke);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-lg);
+}
+.lg-glass-clear {
+  background: var(--glass-clear-fill);
+  -webkit-backdrop-filter: var(--glass-clear-filter);
+  backdrop-filter: var(--glass-clear-filter);
+}
+/* Specular rim (lensing highlight along the edge). */
+.lg-glass::before,
+.lg-glass-clear::before,
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.lg-capsule { border-radius: var(--radius-pill); }
+
 }
 
 /* ─────────────────────── BUTTONS ───────────────────────────── */
