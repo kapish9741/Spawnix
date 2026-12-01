@@ -421,25 +421,33 @@ h1, h2, h3 { letter-spacing: -0.022em; }
     inset 0 -1px 0 rgba(0, 0, 0, 0.12),
     0 6px 18px color-mix(in srgb, var(--tint) 32%, transparent);
 }
-.btn-primary:hover:not(:disabled),
-.btn-red:hover:not(:disabled) {
-  background: var(--accent-red-bright);
-  border-color: var(--accent-red-bright);
-  box-shadow: 0 4px 20px rgba(231,76,60,0.45);
-  transform: translateY(-1px);
-}
-.btn-primary:active:not(:disabled),
-.btn-red:active:not(:disabled) { transform: translateY(0); }
+.btn-primary:hover,
+.btn-red:hover { background: color-mix(in srgb, var(--tint) 88%, #fff); }
+.btn-primary:active,
+.btn-red:active { background: var(--tint-pressed); }
 
-/* Secondary */
-.btn-secondary {
-  background: var(--bg-subtle);
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
+.btn-secondary,
+.btn-silver {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  color: var(--label);
+  border-color: var(--glass-stroke);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 2px 8px rgba(0, 0, 0, 0.22);
 }
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-card-hover);
-  border-color: var(--border-hover);
+.btn-secondary:hover,
+.btn-silver:hover {
+  background: var(--glass-hover);
+  border-color: rgba(var(--fg-rgb), 0.22);
+}
+
+.btn-danger {
+  background: color-mix(in srgb, var(--system-red) 16%, transparent);
+  color: #ff8a82;
+  border-color: color-mix(in srgb, var(--system-red) 35%, transparent);
+}
+.btn-danger:hover {
+  background: color-mix(in srgb, var(--system-red) 26%, transparent);
   color: #fff;
 }
 
