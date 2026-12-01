@@ -72,15 +72,66 @@
     0 10px 30px rgba(0, 0, 0, 0.38),
     0 1px 3px rgba(0, 0, 0, 0.30);
 
-  /* ─── Typography ────────────────────────────── */
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  /* ─── Shape: concentric radii. inner = outer − padding ─────── */
+  --radius-xs:   8px;
+  --radius-sm:   12px;
+  --radius-md:   16px;
+  --radius-lg:   22px;
+  --radius-xl:   28px;
+  --radius-pill: 999px;
 
-  /* ─── Radii ─────────────────────────────────── */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  /* ─── Motion ───────────────────────────────────────────────── */
+  --ease-fluid:  cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  /* ─── Typography ───────────────────────────────────────────── */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+
+  /* ─── Legacy token names (still referenced inline by components) ─ */
+  --bg-base:        var(--bg-main);
+  --bg-surface:     var(--bg-secondary);
+  --bg-card:        var(--surface);
+  --bg-card-hover:  var(--surface-raised);
+  --bg-input:       var(--fill);
+  --bg-elevated:    var(--bg-tertiary);
+  --bg-modal:       var(--bg-secondary);
+  --bg-subtle:      var(--fill-subtle);
+  --bg-glass:       var(--glass-fill);
+  --bg-glass-card:  var(--surface);       /* cards are content: standard material, not glass */
+  --bg-glass-heavy: rgba(28, 28, 30, 0.94);
+  --glass-blur:     var(--glass-filter);
+
+  --border-subtle:  var(--separator-soft);
+  --border-medium:  var(--separator);
+  --border-hover:   rgba(var(--fg-rgb), 0.22);
+  --border-focus:   var(--tint);
+
+  --text-primary:   var(--label);
+  --text-secondary: var(--label-secondary);
+  --text-muted:     var(--label-tertiary);
+
+  --accent-purple:        var(--tint);
+  --accent-purple-bright: var(--tint-text);
+  --accent-purple-dim:    color-mix(in srgb, var(--tint) 18%, transparent);
+  --accent-purple-border: color-mix(in srgb, var(--tint) 40%, transparent);
+  --accent-red:           var(--tint);
+  --accent-red-bright:    var(--tint-text);
+  --accent-red-dim:       color-mix(in srgb, var(--tint) 18%, transparent);
+  --accent-red-border:    color-mix(in srgb, var(--tint) 40%, transparent);
+  --accent-red-glow:      none;
+  --accent-dark-purple:   var(--tint-pressed);
+  --accent-deep-violet:   var(--tint-pressed);
+  --accent-dark-red:      var(--tint-pressed);
+  --accent-burgundy:      var(--tint-pressed);
+  --accent-peach:         var(--system-orange);
+
+  --status-live:    var(--system-red);
+  --status-online:  var(--system-green);
+  --status-warning: var(--system-orange);
+  --status-offline: var(--system-gray);
+}
+
 }
 
 /* ─────────────────────── RESET & BASE ──────────────────────── */
