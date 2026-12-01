@@ -285,34 +285,28 @@ h1, h2, h3 { letter-spacing: -0.022em; }
 }
 
 /* ─────────────────────── SCROLLBAR ─────────────────────────── */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-main); }
-::-webkit-scrollbar-thumb { background: #252530; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #333340; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--fg-rgb), 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(var(--fg-rgb), 0.30); }
 
 /* ─────────────────────── LAYOUT ────────────────────────────── */
 .container {
-  max-width: 1380px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 3rem;
 }
 
-/* ─────────────────────── CARDS ─────────────────────────────── */
-.card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 1.5rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.card:hover { border-color: var(--border-hover); }
-
-.card-red {
-  background: var(--bg-card);
-  border: 1px solid var(--accent-red-border);
-  border-radius: var(--radius-lg);
-  padding: 1.5rem;
-  box-shadow: 0 0 0 1px rgba(192,57,43,0.06) inset;
+.studio-container {
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 1.5rem;
 }
 
 .card-glass {
