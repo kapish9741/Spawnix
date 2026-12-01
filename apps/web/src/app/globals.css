@@ -214,6 +214,30 @@
   --ambient-c: rgba(255, 149, 0, 0.08);
 }
 
+/* Increase Contrast: stronger strokes and labels, more opaque glass. Theme-neutral, and specific
+   enough (html:root:root) to win over the light-theme block above. */
+@media (prefers-contrast: more) {
+  html:root:root {
+    --label-secondary: color-mix(in srgb, var(--label) 86%, transparent);
+    --label-tertiary:  color-mix(in srgb, var(--label) 68%, transparent);
+    --separator:       rgba(var(--fg-rgb), 0.42);
+    --separator-soft:  rgba(var(--fg-rgb), 0.30);
+    --glass-fill:      color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+    --glass-clear-fill: rgba(0, 0, 0, 0.72);
+    --glass-stroke:    rgba(var(--fg-rgb), 0.45);
+  }
+}
+
+/* Reduce Transparency: glass and materials become solid. */
+@media (prefers-reduced-transparency: reduce) {
+  html:root:root {
+    --glass-fill:         var(--bg-secondary);
+    --glass-clear-fill:   rgba(18, 18, 20, 0.96);
+    --glass-filter:       none;
+    --glass-clear-filter: none;
+    --surface:            var(--bg-secondary);
+    --surface-raised:     var(--bg-tertiary);
+  }
 }
 
 /* ─────────────────────── RESET & BASE ──────────────────────── */
@@ -227,10 +251,37 @@ html, body {
   max-width: 100vw;
   overflow-x: hidden;
   background-color: var(--bg-main);
-  color: var(--text-primary);
+  color: var(--label);
   font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3 { letter-spacing: -0.022em; }
+
+::selection { background: color-mix(in srgb, var(--tint) 45%, transparent); }
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tint) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Ambient wallpaper. Glass needs something to sample; keep it soft so content stays primary. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 45vmax at 8% -10%, var(--ambient-a), transparent 70%),
+    radial-gradient(50vmax 40vmax at 100% 10%, var(--ambient-b), transparent 70%),
+    radial-gradient(55vmax 45vmax at 70% 110%, var(--ambient-c), transparent 70%),
+    var(--bg-main);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-backdrop { background: var(--bg-main); }
 }
 
 /* ─────────────────────── SCROLLBAR ─────────────────────────── */
