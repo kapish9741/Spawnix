@@ -132,6 +132,88 @@
   --status-offline: var(--system-gray);
 }
 
+/* Light appearance: follows the system unless the viewer picked a theme (html[data-theme]). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --fg-rgb: 0, 0, 0;
+    --tint:          #af52de;            /* systemPurple (light) */
+    --tint-pressed:  #9440c2;
+    --tint-text:     #8a35bb;
+    --bg-main:        #f2f2f7;           /* systemGroupedBackground */
+    --bg-secondary:   #ffffff;
+    --bg-tertiary:    #f2f2f7;
+    --surface:        rgba(255, 255, 255, 0.86);
+    --surface-raised: #ffffff;
+    --fill:           rgba(118, 118, 128, 0.12);
+    --fill-hover:     rgba(118, 118, 128, 0.2);
+    --fill-subtle:    rgba(118, 118, 128, 0.06);
+    --separator:      rgba(60, 60, 67, 0.29);
+    --separator-soft: rgba(60, 60, 67, 0.16);
+    --label:            #000000;
+    --label-secondary:  rgba(60, 60, 67, 0.72);
+    --label-tertiary:   rgba(60, 60, 67, 0.52);
+    --label-quaternary: rgba(60, 60, 67, 0.22);
+    --glass-fill:        rgba(255, 255, 255, 0.58);
+    --glass-filter:      blur(28px) saturate(180%);
+    --glass-stroke:      rgba(255, 255, 255, 0.7);
+    --glass-hover:       rgba(255, 255, 255, 0.78);
+    --control-selected:  #ffffff;
+    --glass-rim: linear-gradient(155deg,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.4) 25%,
+      rgba(255, 255, 255, 0.1) 60%,
+      rgba(255, 255, 255, 0.5) 100%);
+    --glass-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      0 8px 28px rgba(0, 0, 0, 0.10),
+      0 1px 3px rgba(0, 0, 0, 0.08);
+    --bg-glass-heavy: rgba(255, 255, 255, 0.95);
+    --ambient-a: color-mix(in srgb, var(--tint) 16%, transparent);
+    --ambient-b: rgba(0, 122, 255, 0.10);
+    --ambient-c: rgba(255, 149, 0, 0.08);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --fg-rgb: 0, 0, 0;
+  --tint:          #af52de;            /* systemPurple (light) */
+  --tint-pressed:  #9440c2;
+  --tint-text:     #8a35bb;
+  --bg-main:        #f2f2f7;           /* systemGroupedBackground */
+  --bg-secondary:   #ffffff;
+  --bg-tertiary:    #f2f2f7;
+  --surface:        rgba(255, 255, 255, 0.86);
+  --surface-raised: #ffffff;
+  --fill:           rgba(118, 118, 128, 0.12);
+  --fill-hover:     rgba(118, 118, 128, 0.2);
+  --fill-subtle:    rgba(118, 118, 128, 0.06);
+  --separator:      rgba(60, 60, 67, 0.29);
+  --separator-soft: rgba(60, 60, 67, 0.16);
+  --label:            #000000;
+  --label-secondary:  rgba(60, 60, 67, 0.72);
+  --label-tertiary:   rgba(60, 60, 67, 0.52);
+  --label-quaternary: rgba(60, 60, 67, 0.22);
+  --glass-fill:        rgba(255, 255, 255, 0.58);
+  --glass-filter:      blur(28px) saturate(180%);
+  --glass-stroke:      rgba(255, 255, 255, 0.7);
+  --glass-hover:       rgba(255, 255, 255, 0.78);
+  --control-selected:  #ffffff;
+  --glass-rim: linear-gradient(155deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.4) 25%,
+    rgba(255, 255, 255, 0.1) 60%,
+    rgba(255, 255, 255, 0.5) 100%);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 8px 28px rgba(0, 0, 0, 0.10),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  --bg-glass-heavy: rgba(255, 255, 255, 0.95);
+  --ambient-a: color-mix(in srgb, var(--tint) 16%, transparent);
+  --ambient-b: rgba(0, 122, 255, 0.10);
+  --ambient-c: rgba(255, 149, 0, 0.08);
+}
+
 }
 
 /* ─────────────────────── RESET & BASE ──────────────────────── */
