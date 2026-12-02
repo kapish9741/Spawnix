@@ -1013,23 +1013,34 @@ select.studio-input { background: var(--bg-tertiary); }
   position: relative;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
-  transition: background 0.15s ease;
-  border: 1px solid transparent;
-}
-.stream-history-row:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-subtle);
-}
-.stream-thumb {
-  width: 64px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
-  object-fit: cover;
-  flex-shrink: 0;
+  background: var(--bg-tertiary) center / cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--label-tertiary);
+  overflow: hidden;
+  transition: transform 0.35s var(--ease-spring);
+}
+.video-card:hover .video-thumb { transform: scale(1.02); }
+.video-duration {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--glass-clear-fill);
+  -webkit-backdrop-filter: var(--glass-clear-filter);
+  backdrop-filter: var(--glass-clear-filter);
+}
+.video-title {
+  font-weight: 600;
+  font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
