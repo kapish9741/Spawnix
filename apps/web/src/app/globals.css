@@ -1043,14 +1043,71 @@ select.studio-input { background: var(--bg-tertiary); }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.video-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--label-tertiary);
+}
+.clip-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+}
+.clip-menu button {
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.clip-menu button:hover,
+.clip-menu button:focus-visible { background: var(--fill); }
 
-/* ─────────────────────── FORM LABELS ───────────────────────── */
-.form-label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.4rem;
+/* Mobile: floating tab bar (hidden on wider screens, which use the top bar) */
+.mobile-tabbar { display: none; }
+@media (max-width: 768px) {
+  body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .mobile-tabbar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 120;
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    border-radius: var(--radius-pill);
+    width: min(440px, calc(100vw - 24px));
+    transition: width 0.45s var(--ease-fluid), padding 0.45s var(--ease-fluid);
+  }
+  .mobile-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: var(--radius-pill);
+    color: var(--label-secondary);
+    text-decoration: none;
+    font-size: 0.64rem;
+    font-weight: 600;
+    transition: background 0.25s var(--ease-fluid), color 0.2s;
+  }
+  .mobile-tab[aria-current="page"] { color: var(--tint-text); background: var(--fill); }
+  .mobile-tab-label { transition: opacity 0.2s, max-height 0.35s var(--ease-fluid); max-height: 14px; overflow: hidden; }
+  .mobile-tabbar[data-minimized="true"] { width: min(280px, calc(100vw - 24px)); padding: 4px; }
+  .mobile-tabbar[data-minimized="true"] .mobile-tab-label { opacity: 0; max-height: 0; }
 }
