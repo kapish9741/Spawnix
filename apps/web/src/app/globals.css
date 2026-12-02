@@ -838,20 +838,53 @@ select.studio-input { background: var(--bg-tertiary); }
   }
 }
 
-/* ─────────────────────── CODE & MONO ───────────────────────── */
-pre, code { font-family: var(--font-mono); }
-
-/* ─────────────────────── STAT CARD ─────────────────────────── */
-.stat-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem 1.5rem;
+/* Channel chat: moderator actions */
+.chat-mod-trigger {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+.chat-line:hover .chat-mod-trigger,
+.chat-mod-trigger:focus-visible,
+.chat-mod-trigger[aria-expanded="true"] { opacity: 1; }
+.chat-mod-trigger:hover { background: var(--fill); color: var(--label); }
+@media (hover: none) { .chat-mod-trigger { opacity: 1; } }
+.chat-mod-menu {
+  position: absolute;
+  right: 0;
+  top: 26px;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  position: relative;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+}
+.chat-mod-menu button {
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.chat-mod-menu button:hover,
+.chat-mod-menu button:focus-visible { background: var(--fill); }
+.chat-mod-menu button[data-tone="danger"] { color: #ff8a82; }
+
   overflow: hidden;
 }
 .stat-card::before {
