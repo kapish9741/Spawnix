@@ -981,32 +981,37 @@ select.studio-input { background: var(--bg-tertiary); }
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: 9999px;
-  font-size: 0.78rem;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.following-chip[data-live="true"] .following-avatar { box-shadow: 0 0 0 2px var(--bg-main), 0 0 0 4px var(--status-live); }
+.following-name {
+  display: block;
   font-weight: 600;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
+  font-size: 0.86rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.category-chip:hover,
-.category-chip.selected {
-  border-color: var(--accent-red-border);
-  background: var(--accent-red-dim);
-  color: var(--accent-red-bright);
-}
 
-/* ─────────────────────── PAST STREAM ROW ───────────────────── */
-.stream-history-row {
+/* Videos & clips */
+.video-grid {
+  list-style: none;
   display: grid;
-  grid-template-columns: 64px 1fr auto;
-  align-items: center;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 1rem;
-  padding: 0.85rem 1rem;
+}
+.video-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: var(--label);
+  text-decoration: none;
+}
+.video-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
   transition: background 0.15s ease;
   border: 1px solid transparent;
