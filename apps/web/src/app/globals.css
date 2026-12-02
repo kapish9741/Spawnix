@@ -662,6 +662,73 @@ select.studio-input { background: var(--bg-tertiary); }
 .studio-mini-btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--tint) 88%, #fff); }
 .studio-mini-btn-danger { color: #ff8a82; background: color-mix(in srgb, var(--system-red) 14%, transparent); }
 
+/* Toggle: iOS switch geometry, green when on. */
+.studio-switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: rgba(120, 120, 128, 0.36);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.25s var(--ease-fluid);
+}
+.studio-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform 0.4s var(--ease-spring);
+}
+.studio-switch[aria-checked="true"] { background: var(--system-green); }
+.studio-switch[aria-checked="true"] span { transform: translateX(16px); }
+.studio-switch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.studio-status { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; color: var(--label-secondary); }
+.studio-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--system-gray); flex-shrink: 0; }
+.studio-status[data-tone="ok"] { color: #6ee08a; }
+.studio-status[data-tone="ok"] .studio-status-dot { background: var(--system-green); }
+.studio-status[data-tone="live"] { color: var(--label); }
+.studio-status[data-tone="live"] .studio-status-dot { background: var(--status-live); }
+.studio-status[data-tone="low"] { color: #ffe36b; }
+.studio-status[data-tone="low"] .studio-status-dot { background: var(--system-yellow); }
+.studio-status[data-tone="warn"] { color: #ffc069; }
+.studio-status[data-tone="warn"] .studio-status-dot { background: var(--system-orange); }
+.studio-status[data-tone="error"] { color: #ff8a82; }
+.studio-status[data-tone="error"] .studio-status-dot { background: var(--system-red); }
+
+/* Tabs: segmented control. */
+.studio-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--fill);
+  border-radius: var(--radius-pill);
+}
+.studio-tab {
+  background: transparent;
+  border: none;
+  color: var(--label-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background 0.25s var(--ease-fluid), color 0.2s;
+}
+.studio-tab[aria-selected="true"] {
+  color: var(--label);
+  background: var(--control-selected);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+}
+[role="tabpanel"][hidden] { display: none !important; }
+
 }
 
 @keyframes spin {
