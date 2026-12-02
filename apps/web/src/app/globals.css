@@ -569,19 +569,56 @@ select.input-field { background-color: var(--bg-tertiary); }
   50%      { opacity: 0.4; transform: scale(0.85); }
 }
 
-@keyframes blink-badge {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.6; }
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--status-live);
+  animation: livePulse 1.8s ease-in-out infinite;
+  display: inline-block;
 }
 
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* ─────────────────────── CHANNEL PAGE ──────────────────────── */
+.channel-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1rem;
+  align-items: start;
+}
+.channel-layout > section[aria-label="Stream chat"] {
+  position: sticky;
+  top: 5rem;
+  height: calc(100vh - 6rem);
+}
+@media (max-width: 1024px) {
+  .channel-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .channel-layout > section[aria-label="Stream chat"] {
+    position: static;
+    height: 480px;
+  }
 }
 
-@keyframes fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+/* ─────────────────────── LIVE STUDIO PANELS ────────────────── */
+.studio-card {
+  position: relative;
+  background: var(--surface);
+  border: 0.5px solid var(--separator-soft);
+  border-radius: var(--radius-lg);
+  padding: 0.9rem;
+  color: var(--label);
+}
+.studio-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--label);
+}
+.studio-card-title svg { color: var(--tint-text); }
+
 }
 
 @keyframes spin {
