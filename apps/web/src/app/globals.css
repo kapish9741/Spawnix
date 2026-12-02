@@ -483,44 +483,32 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.22rem 0.65rem;
-  border-radius: 9999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  background: var(--fill);
+  color: var(--label-secondary);
 }
 
 .badge-live {
-  background: rgba(231,76,60,0.15);
-  color: #e74c3c;
-  border: 1px solid rgba(231,76,60,0.38);
-  animation: blink-badge 2s step-start infinite;
+  background: var(--system-red);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 .badge-online {
-  background: rgba(39,174,96,0.15);
-  color: #2ecc71;
-  border: 1px solid rgba(39,174,96,0.35);
+  background: color-mix(in srgb, var(--system-green) 18%, transparent);
+  color: #6ee08a;
 }
-.badge-offline {
-  background: rgba(82,90,104,0.2);
-  color: #9aa5b4;
-  border: 1px solid rgba(82,90,104,0.3);
+.badge-peach {
+  background: color-mix(in srgb, var(--system-orange) 18%, transparent);
+  color: #ffc069;
 }
-.badge-red {
-  background: var(--accent-red-dim);
-  color: var(--accent-red-bright);
-  border: 1px solid var(--accent-red-border);
-}
-.badge-silver {
-  background: var(--accent-silver-dim);
-  color: var(--accent-silver);
-  border: 1px solid var(--accent-silver-border);
-}
-.badge-admin {
-  background: rgba(155,89,182,0.15);
-  color: #bb8fce;
-  border: 1px solid rgba(155,89,182,0.35);
+.badge-neutral {
+  background: var(--fill);
+  color: var(--label-secondary);
 }
 
 /* Old alias kept for backward compat */
