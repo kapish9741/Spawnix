@@ -619,6 +619,49 @@ select.input-field { background-color: var(--bg-tertiary); }
 }
 .studio-card-title svg { color: var(--tint-text); }
 
+.studio-field-label { font-size: 0.72rem; font-weight: 600; color: var(--label-secondary); }
+.studio-input {
+  background: var(--fill);
+  border: 0.5px solid transparent;
+  border-radius: var(--radius-xs);
+  padding: 0.45rem 0.65rem;
+  color: var(--label);
+  font-size: 0.8rem;
+  font-family: inherit;
+  min-width: 0;
+}
+.studio-input:focus-visible,
+.studio-mini-btn:focus-visible,
+.studio-switch:focus-visible,
+.studio-tab:focus-visible,
+.uchat-filter:focus-visible,
+.studio-range:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tint) 70%, transparent);
+  outline-offset: 2px;
+}
+select.studio-input { background: var(--bg-tertiary); }
+
+.studio-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--fill);
+  border: 0.5px solid transparent;
+  color: var(--label);
+  padding: 0.32rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-spring), background 0.2s var(--ease-fluid);
+}
+.studio-mini-btn:hover:not(:disabled) { background: var(--fill-hover); }
+.studio-mini-btn:active:not(:disabled) { transform: scale(0.95); }
+.studio-mini-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.studio-mini-btn-primary { background: var(--tint); color: var(--on-tint); }
+.studio-mini-btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--tint) 88%, #fff); }
+.studio-mini-btn-danger { color: #ff8a82; background: color-mix(in srgb, var(--system-red) 14%, transparent); }
+
 }
 
 @keyframes spin {
