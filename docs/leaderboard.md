@@ -45,3 +45,43 @@ top-3 ──▶ broadcaster: 1×/s on one node, publishes only on change
 | Flusher crash mid-batch | Batch stays in Redis (`{xp}:flushing`), retried next tick; ledger prevents double apply. |
 | User deleted/banned | Dropped from the ZSET the first time a page would show them. |
 
+## Production requirements
+
+- Redis with **`maxmemory-policy noeviction`** (an evicting cache would silently drop scores and pending XP),
+  and **AOF `appendfsync everysec`**. Budget about **105 MB per 1M users** for the ZSET, plus name/avatar cards (6h TTL).
+- One Redis primary handles the award rate below. Past that, shard by hash tag (e.g. per season or region).
+- Profile reads (`/auth/me`, profiles) show Postgres XP, which lags Redis by at most one flush interval.
+  Leaderboard and `/xp/me` read Redis.
+- Ties: equal XP is ordered by userId (descending).
+
+| Env | Default | |
+|---|---|---|
+| `XP_FLUSH_INTERVAL_MS` | 2000 | write-behind cadence |
+| `LEADERBOARD_TOP3_INTERVAL_MS` | 1000 | top-3 change detection / broadcast |
+
+## Verification
+
+- `apps/backend/src/modules/xp/__tests__/leaderboard.integration.test.ts`: real Redis + Postgres:
+  2,000 concurrent awards with no loss, seeding, exactly-once flush with awards racing it, crash replay,
+  ordering/cursors/ranks, deleted-user cleanup, Postgres fallback.
+- `npx tsx apps/backend/scripts/bench-leaderboard.ts [users] [awards] [concurrency]`: creates throwaway
+  users, measures everything below, and cleans up.
+
+### Benchmark (1,000,000 users, local machine, single Node process)
+
+| Measurement | Result |
+|---|---|
+| Rebuild ZSET from Postgres (1,000,035 users) | 8.3 s, **104.7 MB** Redis memory |
+| XP awards, 500 concurrent, one Node process | **117,897 awards/s**, p50 4.1 ms, p99 6.9 ms |
+| Page of 20 at rank 1,000 / 500,017 / 1,000,010 | p50 **0.10 ms** at every depth (p99 ≤ 0.64 ms) |
+| "My rank" + neighbours, random user | p50 3.8 ms, p99 15 ms |
+| Flush 200k awards (181,320 distinct users) to Postgres | **17.2 s**, XP awarded = XP applied (exact) |
+| *Old:* `COUNT(*)` per page / rank via `count(xp > …)` | 25 ms / 36 ms each, with only 1M rows |
+| *Old:* top-3 query, run twice per award | 0.4 ms each × 2 × every award |
+
+### Sizing the flush interval
+
+The flusher applies about **10k users/s** (4 parallel chunk transactions, local Postgres). Postgres row
+writes per second = `min(award rate, active users / flush interval)`, because several awards to the same user
+inside one window merge into a single update.
+
