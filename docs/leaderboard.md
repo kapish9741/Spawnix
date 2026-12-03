@@ -85,3 +85,18 @@ The flusher applies about **10k users/s** (4 parallel chunk transactions, local 
 writes per second = `min(award rate, active users / flush interval)`, because several awards to the same user
 inside one window merge into a single update.
 
+At 1M concurrent watchers with a 30 s heartbeat (~33k awards/s):
+
+| `XP_FLUSH_INTERVAL_MS` | Users per flush | Postgres row updates/s | Fits ~10k/s? | Worst-case XP lost if Redis *data* is lost |
+|---|---|---|---|---|
+| 2 000 (dev default) | ~66k | ~33k | no | 2 s |
+| 30 000 | ~1M | ~33k | no | 30 s |
+| 60 000 | ~1M | ~16.7k | borderline | 60 s |
+| 300 000 | ~1M | ~3.3k | yes | 5 min (AOF makes real loss ≈ 1 s) |
+
+**Production recommendation at 1M users:** `XP_FLUSH_INTERVAL_MS` = 60–300 s, AOF on, and a production-grade
+Postgres. Leaderboard freshness doesn't depend on this, because Redis is always live.
+
+**Follow-up for 1M users:** `user_xp_logs` gets one row per user, per action, per flush window. Roll it up
+per user per day (upsert on `userId, action, day`), or partition it by month, before launch.
+
