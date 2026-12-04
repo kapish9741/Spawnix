@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run check-types
+
+  test:
+    name: Migrations & backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: spawnix
+          POSTGRES_PASSWORD: spawnix_password
+          POSTGRES_DB: spawnix
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U spawnix"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://spawnix:spawnix_password@localhost:5432/spawnix?schema=public
+      SHADOW_DATABASE_URL: postgresql://spawnix:spawnix_password@localhost:5432/spawnix_shadow?schema=public
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Schema and migrations agree
+        working-directory: packages/db
+        run: |
+          PGPASSWORD=spawnix_password psql -h localhost -U spawnix -d spawnix -c "CREATE DATABASE spawnix_shadow;"
+          # Exit code 2 = schema.prisma has changes with no migration. Create one with `npm run db:migrate -w @repo/db`.
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+      - name: Apply migrations to a fresh database
+        run: npm run db:deploy -w @repo/db
+      - run: npm test -w backend
