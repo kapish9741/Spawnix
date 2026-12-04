@@ -154,3 +154,45 @@ The SpawniX player (`LiveVideoPlayer.tsx` and `WatchPartyView.tsx`) utilizes Hls
 - When selecting a manual variant (e.g., `720p`), `hls.currentLevel` is set to the level index.
 - Playback continues seamlessly without reloading or restarting the stream.
 
+---
+
+## 4. Lifecycle & Process Management
+
+### Stream Start Flow
+1. Broadcaster starts OBS; RTMP connection established.
+2. Broadcaster triggers `goLive` or backend detects RTMP ingest.
+3. `TranscoderService.startTranscoding(streamId, streamKey)` is triggered.
+4. Source is probed via `ffprobe` to determine input resolution.
+5. Eligible profiles are computed (no upscaling).
+6. FFmpeg spawned with sanitized argument array (`spawn("ffmpeg", args)`).
+7. Poller verifies `master.m3u8` and initial variant playlists are populated.
+8. Status transitions: `STARTING` → `RUNNING` → `READY`.
+9. `TRANSCODING_READY` event broadcasted via WebSocket; stream marked `READY` in database.
+
+### Stream Stop & Cleanup Flow
+1. Broadcaster disconnects or clicks End Stream.
+2. `TranscoderService.stopTranscoding(streamId)` is invoked.
+3. Process gracefully terminated (`SIGTERM`, followed by `SIGKILL` timeout fallback).
+4. Old `.ts` segments and manifests are removed by the storage driver.
+5. Stream status marked `OFFLINE`; WebSocket event `TRANSCODING_STOPPED` sent to viewers.
+6. Zero zombie FFmpeg processes remain.
+
+### Crash Detection & Exponential Backoff Retries
+- If FFmpeg exits unexpectedly, `onProcessExit` logs stderr and calculates exponential backoff:
+  $$\text{delay} = \min(2000 \times 2^{\text{retryCount}}, 30000) \text{ ms}$$
+- Capped at `maxRetries = 3` to prevent infinite restart loops.
+
+---
+
+## 5. Security & Isolation
+
+1. **No Shell Injections:**
+   - FFmpeg commands are never constructed via string concatenation (`exec("ffmpeg " + ...)` is strictly avoided).
+   - Node `child_process.spawn("ffmpeg", argsArray)` is used with explicit argument arrays.
+2. **Input Sanitization:**
+   - `streamId` is validated to match `^[a-zA-Z0-9_-]+$`, preventing path traversal (`../`, `/`).
+   - RTMP URLs are strictly validated to allow only compliant `rtmp://` endpoints.
+3. **Directory Isolation:**
+   - Every stream has its own isolated directory `data/streams/{streamId}/`.
+   - Stream A cannot overwrite or access Stream B's playlist, segments, or process.
+
