@@ -37,3 +37,49 @@ No audio track · Monitoring unavailable. Thresholds are props (`silenceDb` −5
 `staleAfterMs`). Meters animate in one `requestAnimationFrame` loop that writes straight to the DOM (no React
 re-renders). Nothing changes any volume, and the browser never asks for microphone permission.
 
+## 2. Multistreaming (Platform Sync)
+
+- One OBS upload, relayed with `ffmpeg -c copy` (no re-encode), one supervised process per destination.
+- Destinations are configured **manually** (server URL + stream key). Keys are AES-256-GCM encrypted with
+  `DESTINATION_SECRET` and never returned (only the last 4 characters).
+- Ingest URLs are restricted to each platform's known ingest hosts (`DESTINATION_PLATFORM_INFO` in `@repo/common`),
+  which blocks pointing a forwarder at internal services.
+- States come from the forwarder: `CONNECTING` → `LIVE` (only once the remote server accepts bytes) →
+  `RECONNECTING` (bounded exponential backoff, 6 attempts) → `FAILED`. A failing destination never affects
+  SpawniX or other destinations. **Retry** restarts a failed destination. Toggling during a broadcast starts or
+  stops it within one tick.
+- Limits: `MAX_FORWARDERS` per node, `MAX_DESTINATIONS_PER_CREATOR`. All forwarders stop when the stream ends.
+
+**Not implemented yet:** OAuth account connection (fetching keys automatically, setting titles and categories
+per platform). Each platform needs a registered developer app:
+- YouTube: Google OAuth + YouTube Data API (`liveBroadcasts`/`liveStreams`).
+- Twitch: OAuth `channel:read:stream_key`, `channel:manage:broadcast`.
+- Kick: OAuth 2.1 + PKCE, `streamkey:read`, `channel:write`.
+
+## 3. Unified chat
+
+- Normalized `UnifiedChatMessage` (see `@repo/common`), with adapters behind `ChatAdapter`
+  (`apps/backend/src/modules/studio/chat`). Events: `studio.chat_message`, `studio.chat_deleted`, `studio.chat_source_status`.
+- **SpawniX**: the existing channel chat (send + receive).
+- **Twitch**: read-only through Twitch's IRC-over-WebSocket with an anonymous login (no credentials). Handles
+  PING, RECONNECT, CLEARMSG and CLEARCHAT, dedupes by message id, and uses bounded backoff (8 attempts). Set the
+  Twitch channel name in Platform Sync.
+- **YouTube**: *unavailable*. Needs a Google OAuth app (`liveChatMessages.streamList`).
+- **Kick**: *unavailable*. The official API delivers chat only by webhook (`chat.message.sent`), which needs a
+  Kick OAuth app and a public HTTPS endpoint.
+- The panel batches renders (every 100 ms), keeps at most 500 messages, pauses auto-scroll while you scroll up,
+  and filters by platform.
+
+## 4. Filters & effects
+
+- `EffectSettings` (brightness, contrast, saturation, temperature in −100…100; sepia; preset) is validated by
+  zod on the server and saved per creator (`creator_profiles.effectSettings`). Arbitrary filter strings are
+  never accepted.
+- **Preview**: a CSS filter on the creator's own preview video, labelled "Effect preview · this tab only".
+  Viewers don't see it.
+- **Apply to broadcast**: through the linked OBS, it creates or updates a `color_filter_v2` ("Color Correction")
+  filter named **SpawniX Effects** on the current program scene. That changes the encoded video every platform
+  receives. Other scenes are not affected.
+- We didn't add a server-side effects pipeline: it would mean re-encoding every rendition (CPU/GPU cost plus
+  added latency). Blur, sharpen and vignette need OBS shader plugins and aren't offered.
+
