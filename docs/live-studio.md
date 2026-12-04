@@ -83,3 +83,22 @@ per platform). Each platform needs a registered developer app:
 - We didn't add a server-side effects pipeline: it would mean re-encoding every rendition (CPU/GPU cost plus
   added latency). Blur, sharpen and vignette need OBS shader plugins and aren't offered.
 
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DESTINATION_SECRET` | — (required in production) | Encrypts destination stream keys |
+| `MAX_FORWARDERS` | 20 | Concurrent outbound FFmpeg processes per node |
+| `MAX_DESTINATIONS_PER_CREATOR` | 3 | |
+| `MAX_AUDIO_METERS` | 50 | Concurrent meters per node |
+
+OBS: Tools → WebSocket Server Settings → enable, set a password. The studio connects to `ws://127.0.0.1:4455`
+by default. The password stays in the browser tab's memory.
+
+## Testing
+
+- `npm run test --workspace=backend`: unit tests plus real-FFmpeg integration tests (meter levels, silence,
+  copy forwarding to a local RTMP server, bounded retries, no key in logs).
+- `npx tsx apps/backend/scripts/e2e-studio.ts [twitchChannel]`: end-to-end against the running stack: synthetic
+  OBS publish → live → meter ≈ −18 dBFS → invalid-key Twitch destination fails in isolation → HLS ABR served →
+  real Twitch chat arrives → OBS disconnect → everything cleaned up.
