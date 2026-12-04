@@ -34,3 +34,18 @@ npm install
 npm run db:push
 ```
 
+### 4. Run Development Stack
+```bash
+npm run dev
+```
+
+### 5. Run Standalone Transcoding Worker
+```bash
+npm run transcoder
+```
+
+### 6. Run Test Suite
+```bash
+npm run test --workspace=backend
+npx turbo run check-types
+```
