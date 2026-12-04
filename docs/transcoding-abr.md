@@ -244,3 +244,14 @@ PUBLIC_STREAM_BASE_URL=http://localhost:5001
    npx turbo run check-types
    ```
 
+---
+
+## 7. Troubleshooting Guide
+
+| Issue | Cause | Resolution |
+| :--- | :--- | :--- |
+| `Transcoding failed: ffprobe timeout` | Streamer hasn't started sending video data to RTMP server. | Verify OBS is connected to `rtmp://localhost:1935/live` with the active stream key. |
+| `Quality 1080p missing in player` | Source stream is 720p or lower. | Expected behavior: SpawniX strictly forbids upscaling lower resolution streams. Stream in 1080p from OBS to generate 1080p. |
+| `Player shows 404 on master.m3u8` | Stream just started and initial segments are still generating. | The backend automatically delays `READY` state until `master.m3u8` is written. Wait 2–3 seconds for first segments. |
+| `High CPU usage during stream` | Multi-profile software encoding. | Adjust `STREAM_PROFILES` bitrates or tune `-preset veryfast` in `transcoder.process.ts`. |
+| `HLS disk space growing` | Segments not being cleaned up. | FFmpeg `-hls_flags delete_segments` automatically prunes older `.ts` files, and `cleanupStream` clears the folder when stream ends. |
