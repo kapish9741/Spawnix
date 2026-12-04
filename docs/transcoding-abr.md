@@ -196,3 +196,51 @@ The SpawniX player (`LiveVideoPlayer.tsx` and `WatchPartyView.tsx`) utilizes Hls
    - Every stream has its own isolated directory `data/streams/{streamId}/`.
    - Stream A cannot overwrite or access Stream B's playlist, segments, or process.
 
+---
+
+## 6. Local Development & Running
+
+### Prerequisites
+- **FFmpeg & FFprobe:** Installed and accessible in `$PATH` or configured via `.env`:
+  ```bash
+  # macOS
+  brew install ffmpeg
+
+  # Ubuntu / Debian
+  sudo apt-get update && sudo apt-get install -y ffmpeg
+  ```
+- **Docker Compose:** MediaMTX, Redis, PostgreSQL running:
+  ```bash
+  docker compose up -d
+  ```
+
+### Environment Variables
+Configure in `apps/backend/.env` or root `.env`:
+```env
+FFMPEG_PATH=/opt/homebrew/bin/ffmpeg
+FFPROBE_PATH=/opt/homebrew/bin/ffprobe
+STREAMS_DIR=./data/streams
+RTMP_SERVER_URL=rtmp://localhost:1935/live
+HLS_SEGMENT_DURATION=2
+HLS_LIST_SIZE=6
+PUBLIC_STREAM_BASE_URL=http://localhost:5001
+```
+
+### Running the Services
+1. **Start all services (Dev):**
+   ```bash
+   npm run dev
+   ```
+2. **Run Standalone Transcoder Worker:**
+   ```bash
+   npm run transcoder
+   ```
+3. **Run Unit Tests:**
+   ```bash
+   npm run test --workspace=backend
+   ```
+4. **Run Monorepo Typecheck:**
+   ```bash
+   npx turbo run check-types
+   ```
+
