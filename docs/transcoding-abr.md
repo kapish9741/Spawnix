@@ -103,3 +103,54 @@ This document details the production-ready Adaptive Bitrate Streaming (ABR) and 
   - Keyframe intervals are strictly locked across all variants (`-g`, `-keyint_min`, `-sc_threshold 0`) based on segment duration and FPS.
   - Aligned keyframes guarantee glitch-free, seamless variant switching in the player.
 
+### 5. HLS Master Playlist (`master.m3u8`)
+- The pipeline writes an isolated directory structure for each stream:
+  ```
+  data/streams/{streamId}/
+  ├── master.m3u8
+  ├── 1080p/
+  │   ├── index.m3u8
+  │   ├── segment00001.ts
+  │   └── segment00002.ts
+  ├── 720p/
+  │   ├── index.m3u8
+  │   └── segment00001.ts
+  ├── 480p/
+  └── 360p/
+  ```
+- Compliant master playlist references each variant:
+  ```m3u8
+  #EXTM3U
+  #EXT-X-VERSION:3
+  #EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080,FRAME-RATE=60.000,CODECS="avc1.64002a,mp4a.40.2",NAME="1080p"
+  1080p/index.m3u8
+  #EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,FRAME-RATE=60.000,CODECS="avc1.4d401f,mp4a.40.2",NAME="720p"
+  720p/index.m3u8
+  #EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=854x480,FRAME-RATE=30.000,CODECS="avc1.4d401f,mp4a.40.2",NAME="480p"
+  480p/index.m3u8
+  #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,FRAME-RATE=30.000,CODECS="avc1.4d401f,mp4a.40.2",NAME="360p"
+  360p/index.m3u8
+  ```
+
+---
+
+## 3. Player Integration & Adaptive Bitrate Selection
+
+The SpawniX player (`LiveVideoPlayer.tsx` and `WatchPartyView.tsx`) utilizes Hls.js to consume `master.m3u8`.
+
+### Auto Mode (Standard ABR)
+- When the viewer selects **Auto**, `hls.currentLevel = -1`.
+- The native Hls.js ABR controller continuously monitors:
+  - Bandwidth measurements (download speed of `.ts` chunks)
+  - Buffer length & health
+  - Dropped frames
+- If network conditions deteriorate: `1080p → 720p → 480p`.
+- When bandwidth recovers: `480p → 720p → 1080p`.
+- Transitions take place seamlessly at the next segment boundary without interrupting playback or buffering unnecessarily.
+
+### Manual Quality Selection
+- The player displays available resolutions (e.g. `⚙ Auto (1080p)`, `1080p`, `720p`, `480p`, `360p`).
+- Qualities not generated for the stream (e.g. 1080p for a 720p broadcast) are **hidden** from the UI.
+- When selecting a manual variant (e.g., `720p`), `hls.currentLevel` is set to the level index.
+- Playback continues seamlessly without reloading or restarting the stream.
+
